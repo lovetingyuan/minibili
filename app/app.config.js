@@ -161,7 +161,8 @@ module.exports = {
       timeZone: "Asia/Shanghai",
     }).format(new Date()),
     gitHash,
-    sentryDsn: process.env.SENTRY_DSN,
+    // DSN 会随 APK 和热更新下发，固定指向 tingyuan-tw/minibili-app。
+    sentryDsn: "https://ff0cea88ced00f3acd183c7e8a712a62@o4512391155154944.ingest.us.sentry.io/4512468916895744",
     sentryEnvironment: variant,
     posthogEnabled: isProduction,
     ...(isProduction

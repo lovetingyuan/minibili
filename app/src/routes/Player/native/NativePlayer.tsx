@@ -1178,8 +1178,8 @@ export default function NativePlayer(props: NativePlayerProps) {
     setPlaybackRate(rate);
   }
 
-  function handleQualityChange(nextQuality: VideoQuality) {
-    if (!availableQualities.includes(nextQuality)) {
+  function applyQualityChange(nextQuality: VideoQuality) {
+    if (!isFocused || !availableQualities.includes(nextQuality)) {
       return;
     }
     if (started && nextQuality !== quality) {
@@ -1194,12 +1194,25 @@ export default function NativePlayer(props: NativePlayerProps) {
       pendingAutoplayRef.current = false;
       handledAttemptTokenRef.current = -1;
       pendingPlaybackErrorRef.current = null;
+      player.pause();
       setPlayerError(null);
       setPlaybackAttempt((attempt) => ({ index: 0, refreshCount: 0, token: attempt.token + 1 }));
-      player.pause();
     }
     setPreferredVideoQuality(nextQuality);
     keepControlsVisible();
+  }
+
+  // 弹出菜单可能保留旧回调，选择时转发给当前已提交的播放器处理函数。
+  const qualityChangeRef = React.useRef<typeof applyQualityChange | null>(null);
+  React.useLayoutEffect(() => {
+    qualityChangeRef.current = applyQualityChange;
+    return () => {
+      qualityChangeRef.current = null;
+    };
+  });
+
+  function handleQualityChange(nextQuality: VideoQuality) {
+    qualityChangeRef.current?.(nextQuality);
   }
 
   function handleToggleMute() {
