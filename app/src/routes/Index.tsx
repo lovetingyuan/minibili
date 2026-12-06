@@ -7,6 +7,7 @@ import { Flame, GalleryVerticalEnd, UserRound, UsersRound } from "lucide-react-n
 import { useRef } from "react";
 
 import { ThemedIcon } from "@/components/ThemedIcon";
+import useResponsiveLayout from "@/hooks/useResponsiveLayout";
 import useResolvedColor from "@/hooks/useResolvedColor";
 import useResolvedStyle from "@/hooks/useResolvedStyle";
 import useRouteTheme from "@/hooks/useRouteTheme";
@@ -65,6 +66,7 @@ function WatchLaterRoute() {
 }
 
 export function MainTabs() {
+  const { useSideTabBar, sideTabBarWidth } = useResponsiveLayout();
   const badgeContentColor = useResolvedColor(theme.content);
   const activeTintColor = useResolvedColor(theme.primary.text);
   const inactiveTintColor = useResolvedColor(theme.text.muted);
@@ -99,6 +101,11 @@ export function MainTabs() {
         },
         tabBarActiveTintColor: activeTintColor,
         tabBarInactiveTintColor: inactiveTintColor,
+        tabBarPosition: useSideTabBar ? "left" : "bottom",
+        tabBarVariant: useSideTabBar ? "material" : "uikit",
+        tabBarLabelPosition: useSideTabBar ? "below-icon" : undefined,
+        tabBarStyle: useSideTabBar ? { width: sideTabBarWidth } : undefined,
+        tabBarLabelStyle: useSideTabBar ? { fontSize: 11, marginTop: 2 } : undefined,
       }}
     >
       <Tab.Screen

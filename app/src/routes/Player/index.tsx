@@ -2,9 +2,10 @@ import { useBackHandler } from "@react-native-community/hooks";
 import { useIsFocused } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Text } from "@/components/Text";
+import { clsx } from "clsx";
 import { StatusBar } from "expo-status-bar";
 import React from "react";
-import { Alert, View } from "react-native";
+import { Alert, ScrollView, View } from "react-native";
 
 import { getApiErrorCode } from "@/api/fetcher";
 import { useVideoRelation } from "@/api/useVideoFavorites";
@@ -12,6 +13,7 @@ import { useWatchingCount } from "@/api/watching-count";
 import { isLoginRequiredError } from "@/features/bilibili-session/login-required";
 import { bilibiliSession } from "@/features/bilibili-session/session";
 import { useBilibiliSessionState } from "@/features/bilibili-session/useBilibiliSession";
+import useResponsiveLayout from "@/hooks/useResponsiveLayout";
 import useUpdateNavigationOptions from "@/hooks/useUpdateNavigationOptions";
 import { useWatchProgressRefresh } from "@/hooks/useWatchProgressRefresh";
 import { showToast } from "@/utils";
@@ -109,6 +111,15 @@ function Play({ route }: Props) {
   }, [bvid, error, hasVideoInfo]);
 
   const [fullscreen, setFullscreen] = React.useState(false);
+  const { width, height, isTabletLayout, useSplitDetailLayout, splitCommentWidth } =
+    useResponsiveLayout();
+  const isSplit = useSplitDetailLayout;
+  const playerWidth = isSplit ? Math.max(0, width - splitCommentWidth) : width;
+  const maxInlineHeight = isSplit
+    ? Math.round(height * 0.6)
+    : isTabletLayout
+      ? Math.round(height * 0.52)
+      : undefined;
 
   const isFocused = useIsFocused();
   // 全屏时返回键先退出全屏，而不是直接退出播放页
@@ -154,51 +165,82 @@ function Play({ route }: Props) {
     setCurrentPage(page);
   };
 
+  const videoInfoElement = (
+    <VideoInfo
+      currentPage={currentPage}
+      previewReason={previewReason}
+      setCurrentPage={handleSelectPage}
+      watchingCount={watchingCount}
+    />
+  );
+
   return (
-    <View className="flex-1">
+    <View className={clsx("flex-1", isSplit && !fullscreen ? "flex-row" : "flex-col")}>
       <StatusBar hidden={fullscreen} style="auto" />
-      {PLAYER_MODE === "web" ? (
-        <Player currentPage={currentPage} onPlayEnded={handlePlayEnd} />
-      ) : (
-        <NativePlayer
-          currentPage={currentPage}
-          onPlayEnded={handlePlayEnd}
-          onPreviewReasonChange={setPreviewReason}
-          playbackMode={playbackMode}
-          showAutoNext={(videoInfo.pages?.length ?? 0) > 1}
-          onToggleAutoNext={() => {
-            const next = toggleAutoNextMode(playbackMode);
-            setPlaybackMode(next);
-            showToast(next.autoNext ? "自动分 P 已开启：播完后继续下一 P" : "自动分 P 已关闭");
-          }}
-          onToggleLoop={() => {
-            const next = toggleLoopMode(playbackMode);
-            setPlaybackMode(next);
-            showToast(next.loop ? "循环播放已开启：当前分 P 将重复播放" : "循环播放已关闭");
-          }}
-          fullscreen={fullscreen}
-          onFullscreenChange={setFullscreen}
-        />
-      )}
-      <CommentList
-        commentId={videoInfo?.aid || ""}
-        commentCount={videoInfo.replyNum}
-        commentType={1}
-        sourceUrl={`https://www.bilibili.com/video/${bvid}/`}
-        onRefresh={refresh}
-        dividerRight={
-          <View className="flex-row items-center">
-            <Text className="text-xs text-muted">{videoInfo?.tag}</Text>
-          </View>
+      <View
+        className={
+          fullscreen
+            ? "flex-1"
+            : isSplit
+              ? "min-w-0 flex-1 border-r border-divider"
+              : "w-full shrink-0"
         }
       >
-        <VideoInfo
-          currentPage={currentPage}
-          previewReason={previewReason}
-          setCurrentPage={handleSelectPage}
-          watchingCount={watchingCount}
-        />
-      </CommentList>
+        {PLAYER_MODE === "web" ? (
+          <Player
+            currentPage={currentPage}
+            onPlayEnded={handlePlayEnd}
+            containerWidth={playerWidth}
+            maxInlineHeight={maxInlineHeight}
+          />
+        ) : (
+          <NativePlayer
+            currentPage={currentPage}
+            onPlayEnded={handlePlayEnd}
+            onPreviewReasonChange={setPreviewReason}
+            playbackMode={playbackMode}
+            showAutoNext={(videoInfo.pages?.length ?? 0) > 1}
+            onToggleAutoNext={() => {
+              const next = toggleAutoNextMode(playbackMode);
+              setPlaybackMode(next);
+              showToast(next.autoNext ? "自动分 P 已开启：播完后继续下一 P" : "自动分 P 已关闭");
+            }}
+            onToggleLoop={() => {
+              const next = toggleLoopMode(playbackMode);
+              setPlaybackMode(next);
+              showToast(next.loop ? "循环播放已开启：当前分 P 将重复播放" : "循环播放已关闭");
+            }}
+            fullscreen={fullscreen}
+            onFullscreenChange={setFullscreen}
+            containerWidth={playerWidth}
+            maxInlineHeight={maxInlineHeight}
+          />
+        )}
+        {isSplit && !fullscreen ? (
+          <ScrollView className="flex-1 bg-surface" contentContainerClassName="px-4 py-3">
+            {videoInfoElement}
+          </ScrollView>
+        ) : null}
+      </View>
+      <View
+        className={fullscreen ? "hidden" : isSplit ? "shrink-0" : "flex-1"}
+        style={isSplit && !fullscreen ? { width: splitCommentWidth } : undefined}
+      >
+        <CommentList
+          commentId={videoInfo?.aid || ""}
+          commentCount={videoInfo.replyNum}
+          commentType={1}
+          sourceUrl={`https://www.bilibili.com/video/${bvid}/`}
+          onRefresh={refresh}
+          dividerRight={
+            <View className="flex-row items-center">
+              <Text className="text-xs text-muted">{videoInfo?.tag}</Text>
+            </View>
+          }
+        >
+          {isSplit ? null : videoInfoElement}
+        </CommentList>
+      </View>
     </View>
   );
 }

@@ -16,6 +16,7 @@ import { useStore } from "@/store";
 import { useWatchProgressRatio } from "@/store/watch-progress";
 import type { NavigationProps, OverlayButton } from "@/types";
 import { getImagePixelDimensions, parseImgUrl, parseNumber } from "@/utils";
+import { READING_MAX_WIDTH, TABLET_MIN_WIDTH } from "@/utils/responsive";
 
 import { Image } from "@/components/Image";
 import { Text } from "@/components/Text";
@@ -51,10 +52,19 @@ export function DynamicImageGrid(props: {
     }
     rows[rows.length - 1].push(image);
   });
-  const imageLayoutWidth = (windowWidth * 0.9 - GRID_GAP * (columns - 1)) / columns;
+  const effectiveWidth = Math.min(windowWidth, READING_MAX_WIDTH);
+  const isTablet = windowWidth >= TABLET_MIN_WIDTH;
+  const singleCompact = columns === 1 && !props.natural && isTablet;
+  const rawLayoutWidth = (effectiveWidth * 0.9 - GRID_GAP * (columns - 1)) / columns;
+  const imageLayoutWidth = singleCompact ? Math.min(rawLayoutWidth, 460) : rawLayoutWidth;
 
   return (
-    <View className="mb-3 gap-1.5 overflow-hidden rounded-lg">
+    <View
+      className={clsx(
+        "mb-3 gap-1.5 overflow-hidden rounded-lg",
+        singleCompact && "w-full max-w-[460px]",
+      )}
+    >
       {rows.map((row, rowIndex) => (
         <View
           key={getMappingKey(`${row[0].src}-${rowIndex}`, rowIndex)}
@@ -131,7 +141,11 @@ function VideoCard(props: {
   const { content, author } = props;
   const hasDescription = Boolean(content.description && content.description !== "-");
   const progressRatio = useWatchProgressRatio(content.bvid);
-  const coverSize = getImagePixelDimensions(windowWidth * 0.9, (windowWidth * 0.9 * 9) / 16);
+  const effectiveWidth = Math.min(windowWidth, READING_MAX_WIDTH);
+  const isHorizontal = windowWidth >= TABLET_MIN_WIDTH;
+  const horizontalCoverWidth = props.forward ? 208 : 240;
+  const coverLayoutWidth = isHorizontal ? horizontalCoverWidth : effectiveWidth * 0.9;
+  const coverSize = getImagePixelDimensions(coverLayoutWidth, (coverLayoutWidth * 9) / 16);
 
   function openVideo(event?: GestureResponderEvent) {
     if (!content.bvid) {
@@ -188,8 +202,18 @@ function VideoCard(props: {
         />
       ) : null}
       <View className="absolute inset-0 items-center justify-center">
-        <View className="h-16 w-16 items-center justify-center rounded-full bg-media-background/55">
-          <ThemedIcon icon={Play} size={40} colorClassName={theme.media.content} filled />
+        <View
+          className={clsx(
+            "items-center justify-center rounded-full bg-media-background/55",
+            isHorizontal ? "h-11 w-11" : "h-16 w-16",
+          )}
+        >
+          <ThemedIcon
+            icon={Play}
+            size={isHorizontal ? 26 : 40}
+            colorClassName={theme.media.content}
+            filled
+          />
         </View>
       </View>
       {content.badge ? (
@@ -200,10 +224,12 @@ function VideoCard(props: {
           variant="overlay"
         />
       ) : null}
-      <View className="absolute bottom-1.5 left-2 flex-row gap-3 rounded bg-media-background/60 px-2 py-1">
-        <Text className="text-xs text-media-content">{parseNumber(content.play)} 播放</Text>
-        <Text className="text-xs text-media-content">{parseNumber(content.danmaku)} 弹幕</Text>
-      </View>
+      {!isHorizontal ? (
+        <View className="absolute bottom-1.5 left-2 flex-row gap-3 rounded bg-media-background/60 px-2 py-1">
+          <Text className="text-xs text-media-content">{parseNumber(content.play)} 播放</Text>
+          <Text className="text-xs text-media-content">{parseNumber(content.danmaku)} 弹幕</Text>
+        </View>
+      ) : null}
       {content.duration ? (
         <Text className="absolute bottom-1.5 right-2 rounded bg-media-background/60 px-2 py-1 text-xs text-media-content">
           {content.duration}
@@ -212,7 +238,24 @@ function VideoCard(props: {
       <WatchProgressBar ratio={progressRatio} />
     </>
   );
-  const description = (
+  const description = isHorizontal ? (
+    <View className="min-w-0 flex-1 justify-between gap-2 p-3">
+      <View className="gap-1.5">
+        <Text className="text-base font-semibold leading-5" numberOfLines={2}>
+          {content.title}
+        </Text>
+        {hasDescription ? (
+          <Text className={`text-xs leading-4 ${theme.text.muted}`} numberOfLines={props.detail ? 4 : 2}>
+            {content.description}
+          </Text>
+        ) : null}
+      </View>
+      <View className="flex-row items-center gap-3">
+        <Text className={`text-xs ${theme.text.muted}`}>{parseNumber(content.play)} 播放</Text>
+        <Text className={`text-xs ${theme.text.muted}`}>{parseNumber(content.danmaku)} 弹幕</Text>
+      </View>
+    </View>
+  ) : (
     <View className={props.forward ? "gap-1 px-3 pt-3" : "gap-1 p-3"}>
       <Text className="text-base font-semibold" numberOfLines={2}>
         {content.title}
@@ -227,8 +270,12 @@ function VideoCard(props: {
   const containerClassName = clsx(
     !props.forward && "mb-3",
     "overflow-hidden rounded-lg bg-fill-raised",
+    isHorizontal && "flex-row",
   );
-  const coverClassName = "relative aspect-video w-full bg-placeholder";
+  const coverClassName = clsx(
+    "relative aspect-video bg-placeholder",
+    isHorizontal ? (props.forward ? "w-52 shrink-0" : "w-60 shrink-0") : "w-full",
+  );
 
   if (props.detail) {
     return (

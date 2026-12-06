@@ -4,6 +4,8 @@ import React from "react";
 import { BackHandler } from "react-native";
 
 import useLatest from "@/hooks/useLatest";
+import useResponsiveLayout from "@/hooks/useResponsiveLayout";
+import { resolveSheetHorizontalMargin } from "@/utils/responsive";
 
 import type { BottomSheetProps } from "./bottom-sheet.types";
 import { SheetBackdrop, SheetBackdropConfig } from "./SheetBackdrop";
@@ -17,6 +19,8 @@ export function BottomSheet(props: BottomSheetProps) {
   const presentedRef = React.useRef(false);
   const onCloseRef = useLatest(props.onClose);
   const themeStyles = useBottomSheetThemeStyles();
+  const { width } = useResponsiveLayout();
+  const horizontalMargin = resolveSheetHorizontalMargin(width);
   // sheet 内容会被 portal 重新挂到 PortalHost 下，屏幕级 context 在这条链路上是断的，
   // 所以要把当前屏幕的 navigation 一起带进 portal，sheet 里的 useNavigation/useIsFocused
   // 才能拿到屏幕导航对象（容器 ref 没有 push）。
@@ -74,6 +78,7 @@ export function BottomSheet(props: BottomSheetProps) {
         backgroundStyle={themeStyles.background}
         handleStyle={themeStyles.handle}
         handleIndicatorStyle={themeStyles.handleIndicator}
+        style={horizontalMargin > 0 ? { marginHorizontal: horizontalMargin } : undefined}
       >
         <NavigationContext.Provider value={screenNavigation}>
           {props.children}

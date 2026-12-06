@@ -1,4 +1,5 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import React from "react";
 import { ActivityIndicator, RefreshControl, ScrollView, View } from "react-native";
 
 import { useDynamicDetail } from "@/api/dynamic-items";
@@ -12,8 +13,10 @@ import UpName from "@/components/UpName";
 import { theme } from "@/constants/colors.tw";
 import { isLoginRequiredError } from "@/features/bilibili-session/login-required";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
+import useResponsiveLayout from "@/hooks/useResponsiveLayout";
 import useUpdateNavigationOptions from "@/hooks/useUpdateNavigationOptions";
 import type { RootStackParamList } from "@/types";
+import { READING_MAX_WIDTH } from "@/utils/responsive";
 
 import HeaderRight from "./HeaderRight";
 
@@ -22,6 +25,8 @@ type Props = NativeStackScreenProps<RootStackParamList, "DynamicDetail">;
 function DynamicDetailPage({ route }: Props) {
   const { dynamicId, title, user } = route.params;
   const detail = useDynamicDetail(dynamicId);
+  const { isTabletLayout, useSplitDetailLayout, splitCommentWidth } = useResponsiveLayout();
+  const [composerRequestToken, setComposerRequestToken] = React.useState(0);
   // 专栏文章的折叠摘要拿不到正文全文，只有专栏才额外请求 opus 详情
   const isArticle = detail.data?.content.kind === "article";
   const article = useOpusDetail(isArticle ? dynamicId : null);
@@ -91,6 +96,36 @@ function DynamicDetailPage({ route }: Props) {
     );
   }
   if (detail.data.commentId && detail.data.commentId !== "0" && detail.data.commentType > 0) {
+    if (useSplitDetailLayout) {
+      return (
+        <View className="flex-1 flex-row">
+          <ScrollView
+            className="min-w-0 flex-1 border-r border-divider bg-surface"
+            contentInsetAdjustmentBehavior="automatic"
+            refreshControl={
+              <RefreshControl
+                refreshing={pullToRefresh.refreshing}
+                onRefresh={pullToRefresh.onRefresh}
+              />
+            }
+          >
+            {renderCard(() => setComposerRequestToken((token) => token + 1))}
+          </ScrollView>
+          <View className="shrink-0" style={{ width: splitCommentWidth }}>
+            <CommentList
+              commentId={detail.data.commentId}
+              commentCount={detail.data.stats.comment}
+              commentType={detail.data.commentType}
+              sourceUrl={url}
+              refreshing={pullToRefresh.refreshing}
+              onRefresh={pullToRefresh.onRefresh}
+              composerRequestToken={composerRequestToken}
+            />
+          </View>
+        </View>
+      );
+    }
+
     return (
       <CommentList
         commentId={detail.data.commentId}
@@ -99,6 +134,7 @@ function DynamicDetailPage({ route }: Props) {
         sourceUrl={url}
         refreshing={pullToRefresh.refreshing}
         onRefresh={pullToRefresh.onRefresh}
+        contentMaxWidth={isTabletLayout ? READING_MAX_WIDTH : undefined}
       >
         {({ openComposer }) => <View className="-mx-3 -mt-4">{renderCard(openComposer)}</View>}
       </CommentList>
@@ -113,8 +149,13 @@ function DynamicDetailPage({ route }: Props) {
         <RefreshControl refreshing={pullToRefresh.refreshing} onRefresh={pullToRefresh.onRefresh} />
       }
     >
-      {renderCard()}
-      <Text className={`py-8 text-center text-sm ${theme.text.muted}`}>此动态暂无可用评论参数</Text>
+      <View
+        className="w-full self-center"
+        style={isTabletLayout ? { maxWidth: READING_MAX_WIDTH } : undefined}
+      >
+        {renderCard()}
+        <Text className={`py-8 text-center text-sm ${theme.text.muted}`}>此动态暂无可用评论参数</Text>
+      </View>
     </ScrollView>
   );
 }

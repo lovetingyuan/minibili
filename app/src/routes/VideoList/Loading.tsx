@@ -3,11 +3,11 @@ import { View } from "react-native";
 
 const SKELETON_WIDTHS = [85, 62, 92, 45, 76, 30, 55, 95, 70, 40, 88, 35, 66, 52, 78, 25];
 
-function VideoLoading({ index }: { index: number }) {
+function VideoLoading({ index, coverHeight }: { index: number; coverHeight: number }) {
   const width = SKELETON_WIDTHS[index % SKELETON_WIDTHS.length];
   return (
     <View className="flex-1 gap-3">
-      <Skeleton animation="pulse" width="100%" height={110} />
+      <Skeleton animation="pulse" width="100%" height={coverHeight} />
       <View className="gap-2">
         <Skeleton animation="wave" width={`${width}%`} height={15} />
         {index % 2 === 0 ? (
@@ -30,16 +30,21 @@ function VideoLoading({ index }: { index: number }) {
 
 export default VLoading;
 
-function VLoading() {
+function VLoading({ columns = 2, coverHeight = 110 }: { columns?: number; coverHeight?: number }) {
   return (
     <View>
       {Array(10)
         .fill(null)
-        .map((_, i) => {
+        .map((_, rowIndex) => {
           return (
-            <View className="mb-4 flex-row gap-3 px-2 pb-2" key={i}>
-              <VideoLoading index={i * 2} />
-              <VideoLoading index={i * 2 + 1} />
+            <View className="mb-4 flex-row gap-3 px-2 pb-2" key={rowIndex}>
+              {Array.from({ length: columns }, (__, colIndex) => (
+                <VideoLoading
+                  key={colIndex}
+                  index={rowIndex * columns + colIndex}
+                  coverHeight={coverHeight}
+                />
+              ))}
             </View>
           );
         })}

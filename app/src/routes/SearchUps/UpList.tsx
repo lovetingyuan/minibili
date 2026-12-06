@@ -17,10 +17,12 @@ import {
   type UpSearchItem,
 } from "@/features/bilibili-followings/merge-up-search-results";
 import { useFollowActions } from "@/hooks/useFollowActions";
+import useResponsiveLayout from "@/hooks/useResponsiveLayout";
 import { useFollowedUpsMap } from "@/store/derives";
 import { useActiveFollowedUps } from "@/store/followings";
 import type { NavigationProps } from "@/types";
 import { getImagePixelSize, parseImgUrl, parseNumber } from "@/utils";
+import { resolveVideoListColumns } from "@/utils/responsive";
 import type { FlashListRef } from "@/components/FlashList";
 
 const EMPTY_LIST_BOTTOM_SPACING = 16;
@@ -128,9 +130,9 @@ function SearchUpItem(props: { up: UpSearchItem }) {
   );
 }
 
-function SkeletonRow(props: { index: number }) {
+function SkeletonRow() {
   return (
-    <View className="mb-6 flex-row items-center justify-between gap-4 px-4" key={props.index}>
+    <View className="mb-6 flex-1 flex-row items-center justify-between gap-4 px-4">
       <View className="flex-row items-center gap-4">
         <Skeleton animation="pulse" width={40} className="rounded-full" height={40} />
         <Skeleton animation="wave" width={100} height={20} />
@@ -141,19 +143,24 @@ function SkeletonRow(props: { index: number }) {
   );
 }
 
-function SkeletonRows(props: { count: number }) {
+function SkeletonRows(props: { count: number; columns: number }) {
+  const rows = Math.ceil(props.count / props.columns);
   return (
     <View>
-      {Array.from({ length: props.count }).map((_, i) => {
-        return <SkeletonRow key={i} index={i} />;
-      })}
+      {Array.from({ length: rows }).map((_, rowIndex) => (
+        <View className="flex-row" key={rowIndex}>
+          {Array.from({ length: props.columns }).map((__, colIndex) => (
+            <SkeletonRow key={colIndex} />
+          ))}
+        </View>
+      ))}
     </View>
   );
 }
 
-function EmptyContent(props: { loading: boolean; keyword: string }) {
+function EmptyContent(props: { loading: boolean; keyword: string; columns: number }) {
   if (props.loading) {
-    return <SkeletonRows count={INITIAL_SKELETON_ROWS} />;
+    return <SkeletonRows count={INITIAL_SKELETON_ROWS} columns={props.columns} />;
   }
   if (!props.keyword) {
     return <Text className="my-10 text-center">输入UP主名称开始搜索</Text>;
@@ -170,6 +177,8 @@ function UpList(props: { keyword: string }) {
     isReachingEnd,
     isLoadingMore,
   } = useSearchUps(keyword);
+  const { width } = useResponsiveLayout();
+  const columns = resolveVideoListColumns(width);
   const followedUps = useActiveFollowedUps();
   const items = buildUpSearchItems(keyword, followedUps, searchedUps);
   const listRef = React.useRef<FlashListRef<UpSearchItem> | null>(null);
@@ -183,6 +192,8 @@ function UpList(props: { keyword: string }) {
 
   return (
     <FlashList
+      key={columns}
+      numColumns={columns}
       data={items}
       ref={listRef}
       keyExtractor={(v: UpSearchItem) => `${v.mid}`}
@@ -192,10 +203,10 @@ function UpList(props: { keyword: string }) {
       persistentScrollbar
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets={Platform.OS === "ios"}
-      ListEmptyComponent={<EmptyContent loading={isLoading} keyword={keyword} />}
+      ListEmptyComponent={<EmptyContent loading={isLoading} keyword={keyword} columns={columns} />}
       ListFooterComponent={
         items.length && isLoadingMore ? (
-          <SkeletonRows count={FOOTER_SKELETON_ROWS} />
+          <SkeletonRows count={FOOTER_SKELETON_ROWS} columns={columns} />
         ) : items.length && isReachingEnd ? (
           <Text className={`${theme.text.muted} my-2 text-center text-xs`}>暂无更多</Text>
         ) : null

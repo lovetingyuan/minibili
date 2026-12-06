@@ -153,9 +153,24 @@ export default function CommentList(props: CommentListProps) {
     void comments.update();
   }
 
+  const lastComposerRequestRef = useRef(props.composerRequestToken ?? 0);
+
+  useEffect(() => {
+    const token = props.composerRequestToken ?? 0;
+    if (token > 0 && token !== lastComposerRequestRef.current) {
+      lastComposerRequestRef.current = token;
+      setClosingComposer(false);
+      setComposing(true);
+    }
+  }, [props.composerRequestToken]);
+
   const allCount = comments.data.allCount ?? props.commentCount;
   const header =
     typeof props.children === "function" ? props.children({ openComposer }) : props.children;
+  const hasHeader = header !== null && header !== undefined && header !== false;
+  const maxWidthStyle = props.contentMaxWidth
+    ? { maxWidth: props.contentMaxWidth, width: "100%" as const, alignSelf: "center" as const }
+    : undefined;
   return (
     <View className="flex-1">
       <FlashList
@@ -164,23 +179,29 @@ export default function CommentList(props: CommentListProps) {
         data={comments.data.replies}
         keyExtractor={(item: CommentItemType) => item.id}
         renderItem={({ item, index }: { item: CommentItemType; index: number }) => (
-          <Comment
-            comment={item}
-            first={index === 0}
-            ownerMid={comments.data.ownerMid}
-            sourceUrl={props.sourceUrl}
-            onAttitude={changeAttitude}
-            onDelete={deleteComment}
-            viewerMid={actions.viewerMid}
-            isDeletePending={actions.isDeletePending}
-            isAttitudePending={actions.isAttitudePending}
-          />
+          <View style={maxWidthStyle}>
+            <Comment
+              comment={item}
+              first={index === 0}
+              ownerMid={comments.data.ownerMid}
+              sourceUrl={props.sourceUrl}
+              onAttitude={changeAttitude}
+              onDelete={deleteComment}
+              viewerMid={actions.viewerMid}
+              isDeletePending={actions.isDeletePending}
+              isAttitudePending={actions.isAttitudePending}
+            />
+          </View>
         )}
         ItemSeparatorComponent={CommentSeparator}
         ListHeaderComponent={
-          <View>
-            <View className="bg-surface px-3 pt-4 pb-3">{header}</View>
-            <View className={`h-2 ${theme.background.page}`} />
+          <View style={maxWidthStyle}>
+            {hasHeader ? (
+              <>
+                <View className="bg-surface px-3 pt-4 pb-3">{header}</View>
+                <View className={`h-2 ${theme.background.page}`} />
+              </>
+            ) : null}
             <View className="flex-row items-center justify-between border-b border-divider-subtle bg-surface px-3 pb-2 pt-3">
               <View className="flex-row items-center gap-1.5">
                 <ThemedIcon
@@ -228,29 +249,33 @@ export default function CommentList(props: CommentListProps) {
           </View>
         }
         ListEmptyComponent={
-          comments.isLoading ? (
-            <Loading />
-          ) : comments.error ? (
-            <LoadErrorText
-              className="my-12 text-sm"
-              disabled={comments.isValidating}
-              onRetry={() => void comments.retry()}
-            />
-          ) : (
-            <Text className="my-12 text-center text-sm">
-              {getCommentListEmptyText(allCount, comments.error)}
-            </Text>
-          )
+          <View style={maxWidthStyle}>
+            {comments.isLoading ? (
+              <Loading />
+            ) : comments.error ? (
+              <LoadErrorText
+                className="my-12 text-sm"
+                disabled={comments.isValidating}
+                onRetry={() => void comments.retry()}
+              />
+            ) : (
+              <Text className="my-12 text-center text-sm">
+                {getCommentListEmptyText(allCount, comments.error)}
+              </Text>
+            )}
+          </View>
         }
         ListFooterComponent={
-          <CommentPaginationFooter
-            error={comments.error}
-            hasItems={comments.data.replies.length > 0}
-            isPageEnd={comments.isPageEnd}
-            isValidating={comments.isValidating}
-            noun="评论"
-            onRetry={() => void comments.retry()}
-          />
+          <View style={maxWidthStyle}>
+            <CommentPaginationFooter
+              error={comments.error}
+              hasItems={comments.data.replies.length > 0}
+              isPageEnd={comments.isPageEnd}
+              isValidating={comments.isValidating}
+              noun="评论"
+              onRetry={() => void comments.retry()}
+            />
+          </View>
         }
         contentInsetAdjustmentBehavior="automatic"
         refreshing={pullToRefresh.refreshing || Boolean(props.refreshing)}

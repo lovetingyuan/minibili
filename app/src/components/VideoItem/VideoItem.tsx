@@ -78,11 +78,13 @@ function VideoListItem<T extends VideoListItemInfo>({
   playCountOnCover = false,
   watchedAt,
   progressRatio = 0,
+  columns = 1,
 }: VideoListItemProps<T>) {
   const navigation = useNavigation<NavigationProps["navigation"]>();
   const { width: windowWidth } = useWindowDimensions();
   const { setOverlayButtons } = useStore();
-  const coverLayoutWidth = ((windowWidth - 28) * 3) / 7;
+  const itemWidth = windowWidth / Math.max(1, columns);
+  const coverLayoutWidth = ((itemWidth - 28) * 3) / 7;
   const coverSize = getImagePixelDimensions(coverLayoutWidth, (coverLayoutWidth * 5) / 8);
   const _followedUpsMap = useFollowedUpsMap();
   const isFollowed = video.mid && video.mid in _followedUpsMap;
@@ -112,7 +114,7 @@ function VideoListItem<T extends VideoListItemInfo>({
           tag: video.tag,
         });
       }}
-      className="mb-1 min-h-28 flex-row px-2 py-2"
+      className="mb-1 min-h-28 flex-1 flex-row px-2 py-2"
     >
       <View className="mr-3 flex-[3]">
         <View className="relative aspect-8/5 w-full content-center justify-center">

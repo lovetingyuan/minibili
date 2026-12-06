@@ -1,14 +1,7 @@
 import { ChevronDown } from "lucide-react-native";
 import React from "react";
 import { Pressable, Text, View } from "react-native";
-import Animated, {
-  FadeIn,
-  FadeOut,
-  LinearTransition,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from "react-native-reanimated";
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 
 import type { CollapsibleSectionProps } from "./collapsible-section.types";
 
@@ -27,7 +20,7 @@ export function CollapsibleSection({
     // Reanimated shared values use intentional mutation to update UI-thread animation state.
     // oxlint-disable-next-line react/immutability
     transition.value = withTiming(Number(expanded), {
-      duration: 350,
+      duration: 250,
     });
   }, [expanded, transition]);
 
@@ -35,8 +28,12 @@ export function CollapsibleSection({
     transform: [{ rotate: `${transition.value * -180}deg` }],
   }));
 
+  const contentStyle = useAnimatedStyle(() => ({
+    opacity: transition.value,
+  }));
+
   return (
-    <Animated.View layout={LinearTransition.duration(350)} style={{ overflow: "hidden" }}>
+    <View>
       <Pressable
         accessibilityLabel={title}
         accessibilityRole="button"
@@ -51,11 +48,7 @@ export function CollapsibleSection({
           <ThemedIcon size={18} icon={ChevronDown} colorClassName={theme.icon.muted} />
         </Animated.View>
       </Pressable>
-      {expanded ? (
-        <Animated.View entering={FadeIn.duration(350)} exiting={FadeOut.duration(350)}>
-          {children}
-        </Animated.View>
-      ) : null}
-    </Animated.View>
+      {expanded ? <Animated.View style={contentStyle}>{children}</Animated.View> : null}
+    </View>
   );
 }

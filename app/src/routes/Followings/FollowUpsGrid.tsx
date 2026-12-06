@@ -1,6 +1,8 @@
-import { FlatList, View, useWindowDimensions } from "react-native";
+import { FlatList, View } from "react-native";
 
+import useResponsiveLayout from "@/hooks/useResponsiveLayout";
 import type { UpInfo } from "@/types";
+import { resolveFollowGridColumns } from "@/utils/responsive";
 
 import FollowItem from "./FollowItem";
 import type { FollowUpsGridProps } from "./FollowGroups.types";
@@ -16,8 +18,8 @@ export default function FollowUpsGrid({
   emptyContent,
   footer,
 }: FollowUpsGridProps) {
-  const { width } = useWindowDimensions();
-  const columns = Math.max(1, Math.floor(width / 90));
+  const { tabContentWidth } = useResponsiveLayout();
+  const columns = resolveFollowGridColumns(tabContentWidth);
   const rest = ups.length ? columns - (ups.length % columns) : 0;
   const data: (UpInfo | null)[] = rest
     ? [...ups, ...Array.from({ length: rest }, () => null)]

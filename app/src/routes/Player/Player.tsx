@@ -39,10 +39,16 @@ type PlayerMessage = {
 
 type PlayerErrorType = "play-url" | "webview";
 
-function Player(props: { currentPage: number; onPlayEnded: (event: PlayEndedEvent) => void }) {
+function Player(props: {
+  currentPage: number;
+  onPlayEnded: (event: PlayEndedEvent) => void;
+  containerWidth?: number;
+  maxInlineHeight?: number;
+}) {
   const { getNetworkUsage, imagesList, $autoPlayEnabled } = useStore();
   const route = useRoute<RouteProp<RootStackParamList, "Play">>();
-  const { width, height } = useWindowDimensions();
+  const { width: windowWidth, height } = useWindowDimensions();
+  const width = props.containerWidth ?? windowWidth;
   const [verticalExpand, setVerticalExpand] = React.useState(false);
   const { data } = useVideoInfo(route.params.bvid);
   // 只有确认在 WiFi 下才默认高清，其余情况（含状态未知）按省流处理
@@ -184,6 +190,9 @@ function Player(props: { currentPage: number; onPlayEnded: (event: PlayEndedEven
         videoViewHeight = (videoHeight / videoWidth) * width + 26;
       }
     }
+  }
+  if (typeof props.maxInlineHeight === "number" && props.maxInlineHeight > 0) {
+    videoViewHeight = Math.min(videoViewHeight, props.maxInlineHeight);
   }
   const coverSize = getImagePixelDimensions(width, videoViewHeight);
   const handleMessage = (evt: WebViewMessageEvent) => {

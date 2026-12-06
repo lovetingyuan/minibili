@@ -401,18 +401,30 @@ export function resolveInlinePlayerHeight(options: {
   videoWidth?: number;
   videoHeight?: number;
   expanded?: boolean;
+  maxHeight?: number;
 }) {
-  const { screenWidth, screenHeight, videoWidth, videoHeight, expanded = false } = options;
+  const {
+    screenWidth,
+    screenHeight,
+    videoWidth,
+    videoHeight,
+    expanded = false,
+    maxHeight,
+  } = options;
+  let resolvedHeight: number;
   if (!videoWidth || !videoHeight) {
-    return Math.round(screenWidth * 0.6);
-  }
-  if (videoHeight > videoWidth) {
+    resolvedHeight = Math.round(screenWidth * 0.6);
+  } else if (videoHeight > videoWidth) {
     const ratio = expanded ? PLAYER_PORTRAIT_EXPANDED_HEIGHT_RATIO : PLAYER_PORTRAIT_HEIGHT_RATIO;
-    return Math.round(screenHeight * ratio);
+    resolvedHeight = Math.round(screenHeight * ratio);
+  } else {
+    resolvedHeight =
+      Math.round((videoHeight / videoWidth) * screenWidth) + PLAYER_LANDSCAPE_VERTICAL_PADDING * 2;
   }
-  return (
-    Math.round((videoHeight / videoWidth) * screenWidth) + PLAYER_LANDSCAPE_VERTICAL_PADDING * 2
-  );
+  if (typeof maxHeight === "number" && maxHeight > 0) {
+    return Math.min(resolvedHeight, Math.round(maxHeight));
+  }
+  return resolvedHeight;
 }
 
 /**

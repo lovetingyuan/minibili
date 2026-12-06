@@ -168,10 +168,15 @@ export default function PlayerControls(props: PlayerControlsProps) {
 
   return (
     <>
-      {/* 右上角：后台播放开关与发送弹幕，与底部控件同步显隐；全屏时避让状态栏与刘海 */}
+      {/* 右上角：后台播放开关与发送弹幕，与底部控件同步显隐；全屏时避让状态栏、刘海与左右安全区 */}
       <StyledAnimatedView
-        className="absolute left-0 right-0 top-0 flex-row justify-end px-3"
-        style={{ opacity, paddingTop: fullscreen ? Math.max(insets.top, 8) : 8 }}
+        className="absolute left-0 right-0 top-0 flex-row justify-end"
+        style={{
+          opacity,
+          paddingTop: fullscreen ? Math.max(insets.top, 8) : 8,
+          paddingLeft: fullscreen ? Math.max(insets.left, 12) : 12,
+          paddingRight: fullscreen ? Math.max(insets.right, 12) : 12,
+        }}
         pointerEvents={visible ? "box-none" : "none"}
         accessibilityElementsHidden={!visible}
         importantForAccessibility={visible ? "auto" : "no-hide-descendants"}
@@ -240,8 +245,13 @@ export default function PlayerControls(props: PlayerControlsProps) {
         />
       </StyledAnimatedView>
       <StyledAnimatedView
-        className="absolute bottom-0 left-0 right-0 bg-media-background/40 px-3 pb-1 pt-1"
-        style={{ opacity }}
+        className="absolute bottom-0 left-0 right-0 bg-media-background/40 pt-1"
+        style={{
+          opacity,
+          paddingBottom: fullscreen ? Math.max(insets.bottom, 4) : 4,
+          paddingLeft: fullscreen ? Math.max(insets.left, 12) : 12,
+          paddingRight: fullscreen ? Math.max(insets.right, 12) : 12,
+        }}
         pointerEvents={visible ? "auto" : "none"}
         accessibilityElementsHidden={!visible}
         importantForAccessibility={visible ? "auto" : "no-hide-descendants"}

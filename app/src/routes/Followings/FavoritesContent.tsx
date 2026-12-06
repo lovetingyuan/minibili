@@ -33,8 +33,10 @@ import {
   useBilibiliSessionActions,
   useBilibiliSessionState,
 } from "@/features/bilibili-session/useBilibiliSession";
+import useResponsiveLayout from "@/hooks/useResponsiveLayout";
 import { useStore } from "@/store";
 import { showToast } from "@/utils";
+import { resolveVideoListColumns } from "@/utils/responsive";
 import FavoriteDialog from "../Player/FavoriteDialog";
 import FavoriteFolderTabs from "./FavoriteFolderTabs";
 import type { FavoriteEditorTarget } from "./Favorites.types";
@@ -52,6 +54,8 @@ export default function FavoritesContent() {
   const { account } = useBilibiliSessionState();
   const { logout } = useBilibiliSessionActions();
   const focused = useIsFocused();
+  const { width } = useResponsiveLayout();
+  const columns = resolveVideoListColumns(width);
   const notifiedFoldersErrorRef = React.useRef(false);
   const [editing, setEditing] = React.useState<FavoriteEditorTarget | null>(null);
   const canEdit = Boolean(editing && focused && bilibiliSession.isCurrentAccount(editing.account));
@@ -234,18 +238,24 @@ export default function FavoritesContent() {
             disabled={refreshing}
           />
           <FlashList
-            key={folder.id}
+            key={`${folder.id}:${columns}`}
+            numColumns={columns}
             data={resources.items}
             keyExtractor={(item) => item.key}
             renderItem={({ item }) =>
               item.video ? (
-                <VideoListItem video={item.video} playCountOnCover buttons={() => buttons(item)} />
+                <VideoListItem
+                  video={item.video}
+                  columns={columns}
+                  playCountOnCover
+                  buttons={() => buttons(item)}
+                />
               ) : (
                 <TouchableOpacity
                   activeOpacity={0.8}
                   onLongPress={() => setOverlayButtons(buttons(item))}
                   accessibilityHint="长按打开收藏操作菜单"
-                  className={`mx-3 my-2 gap-2 rounded-lg p-4 ${theme.background.fill.bg}`}
+                  className={`mx-3 my-2 flex-1 gap-2 rounded-lg p-4 ${theme.background.fill.bg}`}
                 >
                   <Text className={theme.text.secondary} numberOfLines={2}>
                     {item.title || "不可用的收藏内容"}

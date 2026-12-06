@@ -9,11 +9,13 @@ import { useBilibiliBlacklist } from "@/api/useBilibiliBlacklist";
 import { theme } from "@/constants/colors.tw";
 import { overlayIcons } from "@/constants/overlay-icons";
 import { useBlockUpActions } from "@/hooks/useBlockUpActions";
+import useResponsiveLayout from "@/hooks/useResponsiveLayout";
 import { useWatchLaterActions } from "@/hooks/useWatchLaterActions";
 import { useStore } from "@/store";
 import { useUserSettings } from "@/features/user-data/useUserSettings";
 import type { MainTabNavigationProp } from "@/types";
 import { handleShareVideo, parseNumber } from "@/utils";
+import { resolveVideoGridColumns } from "@/utils/responsive";
 import type { FlashListRef } from "@/components/FlashList";
 
 import Loading from "./Loading";
@@ -38,6 +40,9 @@ function VideoList(props: {
   const { confirmBlock } = useBlockUpActions();
   const { blacklist } = useBilibiliBlacklist();
   const watchLater = useWatchLaterActions();
+  const { tabContentWidth } = useResponsiveLayout();
+  const columns = resolveVideoGridColumns(tabContentWidth);
+  const coverWidth = Math.max(120, (tabContentWidth - 12) / columns - 12);
   const videoList: VideoItemType[] = [];
   const uniqVideosMap: Record<string, boolean> = {};
   for (const item of props.videos) {
@@ -107,20 +112,19 @@ function VideoList(props: {
       // video: data,
     });
   };
-  const renderItem = (props: { index: number; item: VideoItemType }) => {
-    const { item, index } = props;
-    const blank = index % 2 ? "ml-1.5 mr-2" : "ml-2 mr-1.5";
+  const renderItem = (props: { item: VideoItemType }) => {
+    const { item } = props;
     return (
       <TouchableOpacity
         activeOpacity={0.8}
-        className={`mb-6 flex-1 self-stretch ${blank}`}
+        className="mb-6 flex-1 self-stretch px-1.5"
         onPress={() => gotoPlay(item)}
         onLongPress={() => {
           currentVideoRef.current = item;
           setOverlayButtons(buttons(item));
         }}
       >
-        <VideoItem video={item} />
+        <VideoItem video={item} coverWidth={coverWidth} />
       </TouchableOpacity>
     );
   };
@@ -184,8 +188,9 @@ function VideoList(props: {
     : null;
   return (
     <FlashList
+      key={columns}
       ref={listRef}
-      numColumns={2}
+      numColumns={columns}
       data={videoList}
       keyExtractor={(item) => item.bvid}
       renderItem={renderItem}
@@ -194,13 +199,13 @@ function VideoList(props: {
         props.videos.length > 0 ? (
           <Text className={`py-4 text-center text-sm ${theme.text.muted}`}>暂无可显示的视频</Text>
         ) : (
-          <Loading />
+          <Loading columns={columns} coverHeight={Math.round((coverWidth * 5) / 8)} />
         )
       }
       ListFooterComponent={
         typeof props.footer === "function" ? props.footer(videoList) : props.footer
       }
-      contentContainerClassName="px-1 pt-6"
+      contentContainerClassName="px-1.5 pt-6"
       {...refreshProps}
       {...reachEndProps}
     />

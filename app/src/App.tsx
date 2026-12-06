@@ -13,6 +13,7 @@ import type { ProviderConfiguration, SWRConfiguration } from "swr/_internal";
 
 import fetcher from "./api/fetcher";
 import ButtonsOverlay from "./components/ButtonsOverlay";
+import { DialogHost } from "./components/Dialog";
 import ErrorFallback from "./components/ErrorFallback";
 import ImagesView from "./components/ImageViewer";
 import {
@@ -116,6 +117,7 @@ export default function App() {
                 <ImagesView />
                 <Route />
               </BottomSheetModalProvider>
+              <DialogHost />
             </ErrorBoundary>
             <ToastHost />
           </MenuProvider>

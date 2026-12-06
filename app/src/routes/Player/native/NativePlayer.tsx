@@ -40,7 +40,11 @@ import {
   useBilibiliSessionActions,
   useBilibiliSessionState,
 } from "@/features/bilibili-session/useBilibiliSession";
-import { lockAppPortrait, setFullscreenOrientationOwner } from "@/hooks/useAppOrientation";
+import {
+  isTabletDevice,
+  lockAppPortrait,
+  setFullscreenOrientationOwner,
+} from "@/hooks/useAppOrientation";
 import { useAppStateChange } from "@/hooks/useAppState";
 import { usePartPlayProgressRecorder } from "@/hooks/usePartPlayProgressRecorder";
 import { usePlayHeartbeatReporter } from "@/hooks/usePlayHeartbeatReporter";
@@ -105,6 +109,10 @@ type NativePlayerProps = {
   onToggleLoop: () => void;
   fullscreen: boolean;
   onFullscreenChange: (fullscreen: boolean) => void;
+  /** 非全屏时的播放器容器宽度（平板双栏时小于窗口宽度） */
+  containerWidth?: number;
+  /** 非全屏时的内联播放器最大高度 */
+  maxInlineHeight?: number;
 };
 
 export default function NativePlayer(props: NativePlayerProps) {
@@ -955,9 +963,10 @@ export default function NativePlayer(props: NativePlayerProps) {
   }, [fullscreen]);
 
   // 全屏时的方向按视频比例决定：横屏视频强制转成横向，竖屏视频与拿不到宽高的视频保持竖屏。
+  // 平板端默认允许自由旋转，不强制锁方向，避免支架/分屏场景下画面突兀翻转。
   // 与上面的控制权 effect 分开，避免切换分 P 导致比例变化时先锁竖屏、再锁横向的闪动
   React.useEffect(() => {
-    if (Platform.OS === "web" || !fullscreen) {
+    if (Platform.OS === "web" || !fullscreen || isTabletDevice()) {
       return;
     }
     if (isLandscapeVideo) {
@@ -1251,12 +1260,14 @@ export default function NativePlayer(props: NativePlayerProps) {
     onSeekSwipeCancel: clearSeekHint,
   });
 
+  const effectiveWidth = fullscreen ? width : (props.containerWidth ?? width);
   const inlineHeight = resolveInlinePlayerHeight({
-    screenWidth: width,
+    screenWidth: effectiveWidth,
     screenHeight: height,
     videoWidth,
     videoHeight,
     expanded: portraitExpanded,
+    maxHeight: props.maxInlineHeight,
   });
   const containerHeight = fullscreen ? height : inlineHeight;
   // 拿不到地址时如果已经判定出受限原因（会员/付费/充电），错误态换成对应的说明
@@ -1358,7 +1369,7 @@ export default function NativePlayer(props: NativePlayerProps) {
       {!posterDismissed || playbackEnded ? (
         <PlayerPoster
           cover={videoInfo.cover}
-          containerWidth={width}
+          containerWidth={effectiveWidth}
           loading={started && !showError && !playbackEnded}
         />
       ) : null}
@@ -1372,9 +1383,9 @@ export default function NativePlayer(props: NativePlayerProps) {
           durationMs={playbackDurationMs}
           anchorTimeMs={danmakuAnchorMs}
           playbackRate={effectivePlaybackRate}
-          width={width}
+          width={effectiveWidth}
           height={containerHeight}
-          fontSize={fullscreen ? 18 : 15}
+          fontSize={fullscreen || effectiveWidth >= 600 ? 18 : 15}
           localItems={localDanmaku}
         />
       ) : null}

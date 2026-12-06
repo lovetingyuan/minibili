@@ -22,7 +22,7 @@ import {
 
 export default VideoItem;
 
-function VideoItem({ video }: { video: VideoItemType }) {
+function VideoItem({ video, coverWidth }: { video: VideoItemType; coverWidth?: number }) {
   // __DEV__ && console.log('hot video', video.title);
   const playNum = parseNumber(video.playNum);
   const { width: windowWidth } = useWindowDimensions();
@@ -34,7 +34,7 @@ function VideoItem({ video }: { video: VideoItemType }) {
 
   const isFollowed = video.mid in _followedUpsMap;
   const isBlackTag = Object.hasOwn($blackTags, video.tag);
-  const coverLayoutWidth = windowWidth / 2 - 10;
+  const coverLayoutWidth = coverWidth ?? windowWidth / 2 - 10;
   const coverSize = getImagePixelDimensions(coverLayoutWidth, (coverLayoutWidth * 5) / 8);
   // console.log(parseImgUrl(video.cover, 480, 300))
   return (

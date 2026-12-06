@@ -37,3 +37,17 @@ export type DialogButtonProps = Omit<
 export type DialogLoadingProps = {
   className?: string;
 };
+
+export type DialogPortalEntry = {
+  id: number;
+  node: ReactNode;
+};
+
+export type DialogOverlayProps = {
+  animationType: NonNullable<DialogProps["animationType"]>;
+  backdropClassName: string;
+  children?: ReactNode;
+  className?: string;
+  dismissOnBackdrop: boolean;
+  onClose?: () => void;
+};

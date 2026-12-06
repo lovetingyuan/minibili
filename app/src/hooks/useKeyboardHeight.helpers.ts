@@ -8,7 +8,8 @@ export type KeyboardFrame = { height: number; screenY: number };
  * screenY 缺失时退回 height。
  */
 export function getKeyboardOverlap(frame: KeyboardFrame, windowHeight: number) {
-  const overlap = frame.screenY > 0 ? windowHeight - frame.screenY : frame.height;
+  const screenOverlap = frame.screenY > 0 ? windowHeight - frame.screenY : 0;
+  const overlap = screenOverlap > 0 ? screenOverlap : frame.height;
 
   return Math.max(0, Math.round(overlap));
 }

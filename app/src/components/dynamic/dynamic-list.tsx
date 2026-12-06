@@ -12,18 +12,33 @@ import { Text } from "@/components/Text";
 import type { FlashListRef } from "@/components/FlashList";
 import { theme } from "@/constants/colors.tw";
 import { isLoginRequiredError } from "@/features/bilibili-session/login-required";
+import useResponsiveLayout from "@/hooks/useResponsiveLayout";
 import type { MainTabNavigationProp } from "@/types";
+import { READING_MAX_WIDTH } from "@/utils/responsive";
 
 import { DynamicCard } from "./dynamic-card";
 import type { DynamicListProps } from "./dynamic-list.types";
 
-function DynamicListLoading(props: { listHeader?: ReactNode }) {
+function DynamicListLoading(props: { listHeader?: ReactNode; isTabletLayout: boolean }) {
+  const containerStyle = props.isTabletLayout
+    ? { maxWidth: READING_MAX_WIDTH, width: "100%" as const, alignSelf: "center" as const }
+    : undefined;
   return (
-    <View className={`flex-1 ${theme.background.page}`}>
-      {props.listHeader}
-      <View className="gap-3">
+    <View className={`flex-1 ${theme.background.page} ${props.isTabletLayout ? "px-3 pt-3" : ""}`}>
+      {props.listHeader ? (
+        <View
+          style={containerStyle}
+          className={props.isTabletLayout ? "mb-3 overflow-hidden rounded-xl" : undefined}
+        >
+          {props.listHeader}
+        </View>
+      ) : null}
+      <View className="gap-3" style={containerStyle}>
         {[0, 1, 2].map((index) => (
-          <View key={index} className="gap-3 bg-surface p-4">
+          <View
+            key={index}
+            className={`gap-3 bg-surface p-4 ${props.isTabletLayout ? "rounded-xl" : ""}`}
+          >
             <View className="flex-row items-center gap-3">
               <Skeleton animation="pulse" circle width={36} height={36} />
               <View className="flex-1 flex-row items-center justify-between gap-3">
@@ -75,9 +90,13 @@ function DynamicListEmpty(
 
 export function DynamicList(props: DynamicListProps) {
   const navigation = useNavigation<MainTabNavigationProp>();
+  const { isTabletLayout } = useResponsiveLayout();
   const listRef = React.useRef<FlashListRef<DynamicItem> | null>(null);
   const [scrollToTopRequest, setScrollToTopRequest] = React.useState(0);
   const { onTabPress } = props;
+  const tabletColumnStyle = isTabletLayout
+    ? { maxWidth: READING_MAX_WIDTH, width: "100%" as const, alignSelf: "center" as const }
+    : undefined;
 
   React.useEffect(() => {
     if (!onTabPress) {
@@ -98,7 +117,7 @@ export function DynamicList(props: DynamicListProps) {
   }, [navigation, scrollToTopRequest]);
 
   if (props.isLoading && !props.list.length) {
-    return <DynamicListLoading listHeader={props.listHeader} />;
+    return <DynamicListLoading listHeader={props.listHeader} isTabletLayout={isTabletLayout} />;
   }
 
   return (
@@ -106,12 +125,15 @@ export function DynamicList(props: DynamicListProps) {
       ref={listRef}
       className={`flex-1 ${theme.background.page}`}
       contentInsetAdjustmentBehavior="automatic"
-      contentContainerClassName="pb-6"
+      contentContainerClassName={isTabletLayout ? "px-3 pt-3 pb-6" : "pb-6"}
       data={props.list}
       keyExtractor={(item) => item.id}
       getItemType={(item) => `${item.content.kind}:${item.original?.content.kind ?? "none"}`}
       renderItem={({ item }) => (
-        <View className="mb-3">
+        <View
+          style={tabletColumnStyle}
+          className={isTabletLayout ? "mb-3 overflow-hidden rounded-xl" : "mb-3"}
+        >
           <DynamicCard
             item={item}
             showActions={props.showActions}
@@ -119,7 +141,16 @@ export function DynamicList(props: DynamicListProps) {
           />
         </View>
       )}
-      ListHeaderComponent={props.listHeader == null ? null : <>{props.listHeader}</>}
+      ListHeaderComponent={
+        props.listHeader == null ? null : (
+          <View
+            style={tabletColumnStyle}
+            className={isTabletLayout ? "mb-3 overflow-hidden rounded-xl" : undefined}
+          >
+            {props.listHeader}
+          </View>
+        )
+      }
       ListEmptyComponent={
         <DynamicListEmpty
           error={props.error}

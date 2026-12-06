@@ -13,12 +13,16 @@ import VideoListItem from "@/components/VideoItem";
 import { overlayIcons } from "@/constants/overlay-icons";
 import { theme } from "@/constants/colors.tw";
 import { isLoginRequiredError } from "@/features/bilibili-session/login-required";
+import useResponsiveLayout from "@/hooks/useResponsiveLayout";
 import { useWatchLaterActions } from "@/hooks/useWatchLaterActions";
 import { useStore } from "@/store";
+import { resolveVideoListColumns } from "@/utils/responsive";
 
 export default function WatchLaterContent() {
   const watchLater = useBilibiliWatchLater();
   const watchLaterActions = useWatchLaterActions();
+  const { width } = useResponsiveLayout();
+  const columns = resolveVideoListColumns(width);
   const { setOverlayButtons } = useStore();
   const [refreshing, setRefreshing] = React.useState(false);
   const refreshingRef = React.useRef(false);
@@ -59,12 +63,15 @@ export default function WatchLaterContent() {
 
   return (
     <FlashList
+      key={columns}
+      numColumns={columns}
       data={watchLater.items}
       keyExtractor={(item) => item.key}
       renderItem={({ item }) =>
         item.video ? (
           <VideoListItem
             video={item.video}
+            columns={columns}
             playCountOnCover
             progressRatio={item.progressRatio}
             buttons={() => buttons(item)}
@@ -74,7 +81,7 @@ export default function WatchLaterContent() {
             activeOpacity={0.8}
             onLongPress={() => setOverlayButtons(buttons(item))}
             accessibilityHint="长按打开稍后再看操作菜单"
-            className={`mx-3 my-2 gap-2 rounded-lg p-4 ${theme.background.fill.bg}`}
+            className={`mx-3 my-2 flex-1 gap-2 rounded-lg p-4 ${theme.background.fill.bg}`}
           >
             <Text className={theme.text.secondary} numberOfLines={2}>
               {item.title}

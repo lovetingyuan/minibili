@@ -11,10 +11,14 @@ import { ThemedIcon } from "@/components/ThemedIcon";
 import VideoListItem from "@/components/VideoItem";
 import { theme } from "@/constants/colors.tw";
 import { isLoginRequiredError } from "@/features/bilibili-session/login-required";
+import useResponsiveLayout from "@/hooks/useResponsiveLayout";
+import { resolveVideoListColumns } from "@/utils/responsive";
 import { formatWatchTime } from "@/utils/watch-time";
 
 export default function HistoryContent() {
   const history = useBilibiliHistory();
+  const { width } = useResponsiveLayout();
+  const columns = resolveVideoListColumns(width);
   const retry = () => {
     void history.retry().catch(() => {});
   };
@@ -26,17 +30,20 @@ export default function HistoryContent() {
   }
   return (
     <FlashList
+      key={columns}
+      numColumns={columns}
       data={history.items}
       keyExtractor={(item) => item.key}
       renderItem={({ item }) =>
         item.video ? (
           <VideoListItem
             video={item.video}
+            columns={columns}
             watchedAt={item.watchedAt}
             progressRatio={item.progressRatio}
           />
         ) : (
-          <View className={`mx-3 my-2 gap-2 rounded-lg p-4 ${theme.background.fill.bg}`}>
+          <View className={`mx-3 my-2 flex-1 gap-2 rounded-lg p-4 ${theme.background.fill.bg}`}>
             <Text className={theme.text.secondary} numberOfLines={2}>
               {item.title}
             </Text>
