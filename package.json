@@ -25,8 +25,8 @@
     "proxy:dev": "npm run dev -w=@minibili/bili-proxy",
     "proxy:deploy": "npm run deploy -w=@minibili/bili-proxy",
     "deploy": "npm run deploy -w=@minibili/server",
-    "build": "npm run release -w=@minibili/app --",
-    "release": "npm run release -w=@minibili/app --"
+    "build": "node app/scripts/build.mjs",
+    "release": "node app/scripts/build.mjs"
   },
   "devDependencies": {
     "@emnapi/core": "1.11.3",

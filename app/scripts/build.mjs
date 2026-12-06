@@ -38,16 +38,14 @@ import { parseArgs as parseNodeArgs, stripVTControlCharacters } from "node:util"
 
 import open from "open";
 import semver from "semver";
-import { $, chalk, question, spinner, usePowerShell } from "zx";
+import { $, cd, chalk, question, spinner, usePowerShell } from "zx";
 
 // oxlint-disable-next-line react-hooks/rules-of-hooks
 usePowerShell();
 
 $.verbose = false;
 
-/** 不抛异常的 shell：命令失败时返回 exitCode，而不是直接抛错。 */
-const nothrow = $({ nothrow: true });
-
+const INITIAL_CWD = process.cwd();
 const APP_DIR = fileURLToPath(new URL("../", import.meta.url));
 const REPO_ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const PACKAGE_JSON_PATH = join(APP_DIR, "package.json");
@@ -61,7 +59,11 @@ const HTTP_TIMEOUT_MS = 15_000;
 const APK_TIMEOUT_MS = 15 * 60_000;
 const RESUME_COMMAND = "npm run build -- --resume";
 
-process.chdir(APP_DIR);
+// 必须用 zx 的 cd() 而不是仅调 process.chdir()，否则 zx 缓存的内部 cwd 仍留在调用目录
+cd(APP_DIR);
+
+/** 不抛异常的 shell：命令失败时返回 exitCode，而不是直接抛错。 */
+const nothrow = $({ nothrow: true });
 
 const log = {
   info(message) {
@@ -142,6 +144,30 @@ function printUsage() {
 `);
 }
 
+function readNpmConfigFlag(envName) {
+  if (!process.env.npm_lifecycle_event) {
+    return false;
+  }
+  const raw = process.env[envName]?.trim().toLowerCase();
+  return raw === "true" || raw === "1";
+}
+
+function readNpmConfigValue(envName, flagName) {
+  if (!process.env.npm_lifecycle_event) {
+    return null;
+  }
+  const raw = process.env[envName]?.trim();
+  if (raw === undefined || raw === "") {
+    return null;
+  }
+  if (raw === "true") {
+    throw new ReleaseError(
+      `参数 --${flagName} 缺少值（Windows PowerShell 会吞掉 npm 的 --，带值参数请写成 --${flagName}=<值> 或直接运行 node app/scripts/build.mjs）`,
+    );
+  }
+  return raw;
+}
+
 function parseArgs(argv) {
   let values;
   try {
@@ -158,17 +184,36 @@ function parseArgs(argv) {
       },
     }));
   } catch (error) {
+    if (
+      process.env.npm_lifecycle_event &&
+      error.code === "ERR_PARSE_ARGS_UNEXPECTED_POSITIONAL" &&
+      (process.env.npm_config_apk === "true" ||
+        process.env.npm_config_build_id === "true" ||
+        process.env.npm_config_changelog === "true")
+    ) {
+      throw new ReleaseError(
+        `参数解析失败：${error.message}（Windows PowerShell 会吞掉 npm 的 --，带值参数请写成 --flag=<值> 或直接运行 node app/scripts/build.mjs）`,
+      );
+    }
     const reason =
       error.code === "ERR_PARSE_ARGS_INVALID_OPTION_VALUE" ? "参数值缺失或格式错误" : "未知参数";
     throw new ReleaseError(`${reason}：${error.message}（用 --help 查看用法）`);
   }
+
+  // Windows PowerShell 5.1 调用 npm.ps1 时会吞掉 `--`，导致 npm 把 --resume 等转成 npm_config_* 环境变量
+  const apkRaw = values.apk?.trim() || readNpmConfigValue("npm_config_apk", "apk");
+  const buildIdRaw =
+    values["build-id"]?.trim() || readNpmConfigValue("npm_config_build_id", "build-id");
+  const changelogRaw =
+    values.changelog?.trim() || readNpmConfigValue("npm_config_changelog", "changelog");
+
   return {
-    apkPath: values.apk === undefined ? null : resolve(values.apk.trim()),
-    buildId: values["build-id"]?.trim() ?? null,
-    changelog: values.changelog?.trim() ?? null,
+    apkPath: apkRaw === null ? null : resolve(INITIAL_CWD, apkRaw),
+    buildId: buildIdRaw,
+    changelog: changelogRaw,
     help: values.help,
-    reset: values.reset,
-    resume: values.resume,
+    reset: values.reset || readNpmConfigFlag("npm_config_reset"),
+    resume: values.resume || readNpmConfigFlag("npm_config_resume"),
     version: values.version?.trim() ?? null,
   };
 }
@@ -445,19 +490,19 @@ function printResumeInstructions(state) {
   } else if (state.buildId !== null) {
     if (state.buildStatus === "FINISHED") {
       log.hint(`构建已完成（buildId=${state.buildId}），续跑只会重新下载 APK：${RESUME_COMMAND}`);
-      log.hint(`也可以手动下载后指定文件：${RESUME_COMMAND} --apk <path>`);
+      log.hint(`也可以手动下载后指定文件：${RESUME_COMMAND} --apk=<path>`);
     } else {
       log.hint(
         `上次构建状态是 ${state.buildStatus ?? "未知"}（buildId=${state.buildId}），续跑会重新构建：${RESUME_COMMAND}`,
       );
-      log.hint(`如果那次构建其实成功了：${RESUME_COMMAND} --build-id <buildId>`);
+      log.hint(`如果那次构建其实成功了：${RESUME_COMMAND} --build-id=<buildId>`);
     }
   } else if (state.bumpCommit !== null) {
     log.hint(`版本号已提交推送，续跑会重新发起构建：${RESUME_COMMAND}`);
-    log.hint(`如果构建其实已经成功：${RESUME_COMMAND} --build-id <buildId>`);
+    log.hint(`如果构建其实已经成功：${RESUME_COMMAND} --build-id=<buildId>`);
   } else {
     log.hint(`续跑：${RESUME_COMMAND}`);
-    log.hint(`如果已经发起过构建：${RESUME_COMMAND} --build-id <buildId>`);
+    log.hint(`如果已经发起过构建：${RESUME_COMMAND} --build-id=<buildId>`);
   }
 
   log.hint(`EAS 构建列表：${BUILDS_PAGE_URL}`);
@@ -687,8 +732,7 @@ async function fetchBuildDetails(buildId) {
   return withRetry(
     3,
     async () => {
-      const result =
-        await $`npx --yes eas-cli@latest build:view ${buildId} --json --non-interactive`;
+      const result = await $`npx --yes eas-cli@latest build:view ${buildId} --json`;
       const build = pickBuild(parseJsonCandidates(result.stdout, result.stderr));
       if (build === null) {
         throw new ReleaseError(`无法解析构建 ${buildId} 的详情`);
@@ -773,13 +817,13 @@ async function runEasBuild(state) {
     if (result.exitCode !== 0) {
       throw new ReleaseError(
         `EAS 构建命令失败：${networkError ?? (lastOutputLine(result.stderr) || lastOutputLine(result.stdout) || "无输出")}\n` +
-          `请先在构建列表确认状态，已有构建可指定：\n  ${RESUME_COMMAND} --build-id <buildId>\n  ${BUILDS_PAGE_URL}`,
+          `请先在构建列表确认状态，已有构建可指定：\n  ${RESUME_COMMAND} --build-id=<buildId>\n  ${BUILDS_PAGE_URL}`,
       );
     }
 
     throw new ReleaseError(
       "无法从 EAS 输出里解析出构建结果，请打开构建列表确认状态后手动指定：\n" +
-        `  ${RESUME_COMMAND} --build-id <buildId>\n  ${BUILDS_PAGE_URL}`,
+        `  ${RESUME_COMMAND} --build-id=<buildId>\n  ${BUILDS_PAGE_URL}`,
     );
   }
 
