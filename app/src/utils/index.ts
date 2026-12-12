@@ -165,7 +165,8 @@ export async function showFatalError(error: any) {
             text: "下载新版",
             onPress: () => {
               startAppUpdateDownload({
-                downloadUrl: availableUpdate.downloadLink,
+                githubDownloadUrl: availableUpdate.githubDownloadUrl,
+                fallbackDownloadUrl: availableUpdate.downloadLink,
                 releaseName: availableUpdate.release.version,
                 version: availableUpdate.latestVersion,
               });

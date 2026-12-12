@@ -28,7 +28,8 @@ export function AppUpdateDialog({ onClose, update, visible }: AppUpdateDialogPro
       return
     }
     const result = startAppUpdateDownload({
-      downloadUrl: update.downloadLink,
+      githubDownloadUrl: update.githubDownloadUrl,
+      fallbackDownloadUrl: update.downloadLink,
       releaseName: update.release.version,
       version: update.latestVersion,
     })
