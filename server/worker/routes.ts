@@ -1,5 +1,5 @@
 import { handleHealth } from "./handlers/app";
-import { handleGetReleases } from "./handlers/api/releases";
+import { handleDownloadLatestApk, handleGetReleases } from "./handlers/api/releases";
 import { handleSubmitFeedback } from "./handlers/api/feedback";
 import { handleSyncUserData } from "./handlers/api/user-data";
 import { handleUserOpen } from "./handlers/api/user-open";
@@ -15,6 +15,7 @@ function registerRoutes(app: AppType) {
   app.get("/users", handleUsersPage);
 
   app.get("/api/releases", handleGetReleases);
+  app.on(["GET", "HEAD"], "/api/releases/latest/apk", handleDownloadLatestApk);
   app.post("/api/feedback", handleSubmitFeedback);
   app.post("/api/user-data/sync", handleSyncUserData);
   app.post("/api/users/open", handleUserOpen);

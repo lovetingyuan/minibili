@@ -4,8 +4,7 @@ import type { ReleasesResponse } from "./release.types";
 
 const GITHUB_URL = "https://github.com/lovetingyuan/minibili";
 const RELEASES_URL = `${GITHUB_URL}/releases`;
-const LATEST_RELEASE_URL = `${RELEASES_URL}/latest`;
-const DOWNLOAD_PROXY_URL = "https://ghfast.top";
+const LATEST_APK_DOWNLOAD_URL = "/api/releases/latest/apk";
 
 const screenshots = [
   { src: "/screenshots/hot.webp", alt: "MiniBili 热门视频界面" },
@@ -33,14 +32,9 @@ function isReleasesResponse(value: unknown): value is ReleasesResponse {
   );
 }
 
-function getDownloadInfo(releaseName: string) {
+function parseReleaseVersion(releaseName: string) {
   const matched = /^minibili-(\d+\.\d+\.\d+(?:[-+][\w.-]+)?)$/i.exec(releaseName);
-  if (!matched?.[1]) {
-    return null;
-  }
-  const version = matched[1];
-  const assetUrl = `${GITHUB_URL}/releases/download/v${version}/${releaseName}.apk`;
-  return { href: `${DOWNLOAD_PROXY_URL}/${assetUrl}`, version: `v${version}` };
+  return matched?.[1] ? `v${matched[1]}` : null;
 }
 
 function DownloadIcon() {
@@ -60,7 +54,6 @@ function GitHubIcon() {
 }
 
 function App() {
-  const [downloadHref, setDownloadHref] = useState(LATEST_RELEASE_URL);
   const [latestVersion, setLatestVersion] = useState("");
 
   useEffect(() => {
@@ -81,10 +74,9 @@ function App() {
         if (!downloadableRelease) {
           return;
         }
-        const info = getDownloadInfo(downloadableRelease.version);
-        if (info) {
-          setDownloadHref(info.href);
-          setLatestVersion(info.version);
+        const version = parseReleaseVersion(downloadableRelease.version);
+        if (version) {
+          setLatestVersion(version);
         }
       } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError") {
@@ -121,7 +113,7 @@ function App() {
             <br />
             视频浏览、搜索、播放、弹幕、评论、关注动态与收藏，该有的功能都在。
           </p>
-          <a className="download-button" href={downloadHref}>
+          <a className="download-button" href={LATEST_APK_DOWNLOAD_URL}>
             <DownloadIcon />
             <span>下载安卓版</span>
             {latestVersion ? <small>{latestVersion}</small> : null}
