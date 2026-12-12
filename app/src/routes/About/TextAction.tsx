@@ -11,8 +11,10 @@ function TextAction(
     onTextPress?: () => void;
     onTextLongPress?: () => void;
     buttons: {
+      key?: string;
       text: string;
       loading?: boolean;
+      disabled?: boolean;
       color?: string;
       onPress: () => void;
     }[];
@@ -29,8 +31,9 @@ function TextAction(
             <Button
               type="clear"
               size="sm"
-              key={button.text}
+              key={button.key ?? button.text}
               loading={!!button.loading}
+              disabled={button.disabled}
               buttonClassName="h-8"
               titleStyle={button.color ? { color: button.color } : undefined}
               onPress={() => {

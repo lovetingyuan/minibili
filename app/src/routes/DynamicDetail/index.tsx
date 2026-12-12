@@ -10,10 +10,12 @@ import { LoginRequired } from "@/components/LoginRequired";
 import { LoadErrorText } from "@/components/LoadErrorText";
 import { Text } from "@/components/Text";
 import UpName from "@/components/UpName";
+import { toPositiveSentryId } from "@/config/sentry-context";
 import { theme } from "@/constants/colors.tw";
 import { isLoginRequiredError } from "@/features/bilibili-session/login-required";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import useResponsiveLayout from "@/hooks/useResponsiveLayout";
+import { useSentryRouteContext } from "@/hooks/useSentryRouteContext";
 import useUpdateNavigationOptions from "@/hooks/useUpdateNavigationOptions";
 import type { RootStackParamList } from "@/types";
 import { READING_MAX_WIDTH } from "@/utils/responsive";
@@ -31,6 +33,21 @@ function DynamicDetailPage({ route }: Props) {
   const isArticle = detail.data?.content.kind === "article";
   const article = useOpusDetail(isArticle ? dynamicId : null);
   const url = `https://www.bilibili.com/opus/${dynamicId}`;
+  const videoContent = detail.data?.content.kind === "video" ? detail.data.content : null;
+
+  useSentryRouteContext({
+    type: "dynamic",
+    dynamicId,
+    upMid: toPositiveSentryId(detail.data?.author.mid ?? user?.mid),
+    upName: detail.data?.author.name ?? user?.name,
+    title: detail.data?.title || title,
+    sourceType: detail.data?.sourceType,
+    contentKind: detail.data?.content.kind,
+    commentId: toPositiveSentryId(detail.data?.commentId),
+    commentType: detail.data && detail.data.commentType > 0 ? detail.data.commentType : undefined,
+    bvid: videoContent?.bvid,
+    aid: toPositiveSentryId(videoContent?.aid),
+  });
 
   async function refresh() {
     await detail.mutate();

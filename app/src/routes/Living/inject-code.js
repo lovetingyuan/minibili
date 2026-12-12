@@ -1,3 +1,4 @@
+import { LIVE_CHAT_BRIDGE_SCRIPT } from "./live-chat-bridge";
 import { LIVE_PLAYBACK_BRIDGE_SCRIPT } from "./playback-bridge";
 
 function __$hack() {
@@ -33,7 +34,7 @@ function __$hack() {
       }
       return;
     }
-    if (popup && popup !== handledAnchorPopup) {
+    if (popup !== handledAnchorPopup) {
       if (!anchorPopupHistoryActive) {
         try {
           // replaceState 不会增加可回退记录；hash 变化也让 WebView 感知这次导航。
@@ -45,8 +46,10 @@ function __$hack() {
           // History API 调用失败时，仍然继续其他直播功能的注入。
         }
       }
+      handledAnchorPopup = popup;
+      renderAudienceRanks();
+      refreshAudienceRanks();
     }
-    handledAnchorPopup = popup;
   };
 
   window.addEventListener("popstate", () => {
@@ -58,7 +61,6 @@ function __$hack() {
     document.getElementById("anchorPopup")?.click();
   });
 
-  syncAnchorPopupHistory();
   if (typeof window.MutationObserver === "function") {
     const anchorPopupObserver = new window.MutationObserver((records) => {
       // 同一批 DOM 更新中移除后重新插入同一个弹窗，也需要重新处理。
@@ -241,12 +243,13 @@ function __$hack() {
     setInterval(mountDanmakuComposer, 1000);
   }
 
-  // 「房间观众(N)」是直播间在线榜（房间观众榜）的人数，与 getInfoByRoom 数据里的
-  // room_rank_info.user_rank_entry.user_contribution_rank_entry.count_text 是同一个数
+  // 「房间观众」显示直播间在线榜的人数。
   const AUDIENCE_COUNT_INTERVAL = 60 * 1000;
   const RANK_LIST_ID = "minibili-live-rank-list";
+  let anchorUid;
   let audienceCountText = "";
   let audienceRanks = [];
+  let audienceRequestId = 0;
   // 榜单昵称/头像来自接口，绝不能拼进 innerHTML；一律用 DOM API 按文本写入。
   const HTTPS_IMAGE_URL = /^https:\/\//i;
   const renderAudienceCount = () => {
@@ -257,11 +260,15 @@ function __$hack() {
   };
   // 头像面板（.anchor_popUp）里的房间观众榜前三
   const renderAudienceRanks = () => {
-    const container = document.querySelector(".anchor_popUp");
-    if (!container || !audienceRanks.length) {
-      return false;
+    const container = handledAnchorPopup?.querySelector(".anchor_popUp");
+    if (!container) {
+      return;
     }
-    let list = document.getElementById(RANK_LIST_ID);
+    let list = container.querySelector(`#${RANK_LIST_ID}`);
+    if (!audienceRanks.length) {
+      list?.remove();
+      return;
+    }
     if (!list) {
       list = document.createElement("ol");
       list.id = RANK_LIST_ID;
@@ -294,41 +301,32 @@ function __$hack() {
       item.appendChild(text);
       list.appendChild(item);
     });
-    return true;
   };
-  const startAudienceCountPolling = (anchorUid) => {
+  const refreshAudienceRanks = () => {
     if (!anchorUid) {
       return;
     }
-    const updateAudienceCount = () => {
-      fetch(
-        `https://api.live.bilibili.com/xlive/general-interface/v1/rank/queryContributionRank?room_id=${roomId}&ruid=${anchorUid}&page=1&page_size=3&type=online_rank`,
-      )
-        .then((res) => (res.ok ? res.json() : null))
-        .then((res) => {
-          if (res?.code !== 0) {
-            return;
-          }
-          const countText = res.data?.count_text || String(res.data?.count ?? "");
-          if (countText && countText !== audienceCountText) {
-            audienceCountText = countText;
-            renderAudienceCount();
-          }
-          const item = Array.isArray(res.data?.item) ? res.data.item.slice(0, 3) : [];
-          if (item.length) {
-            audienceRanks = item.map((rank) => ({
-              face: rank.face,
-              name: rank.name,
-              score: rank.score,
-            }));
-            renderAudienceRanks();
-          }
-        })
-        .catch(() => {});
-    };
-    updateAudienceCount();
-    setInterval(updateAudienceCount, AUDIENCE_COUNT_INTERVAL);
+    const requestId = ++audienceRequestId;
+    fetch(
+      `https://api.live.bilibili.com/xlive/general-interface/v1/rank/queryContributionRank?room_id=${roomId}&ruid=${anchorUid}&page=1&page_size=3&type=online_rank`,
+      { cache: "no-store" },
+    )
+      .then((res) => (res.ok ? res.json() : null))
+      .then((res) => {
+        if (requestId !== audienceRequestId || res?.code !== 0 || !res.data) {
+          return;
+        }
+        const countText = res.data.count_text || String(res.data.count ?? "");
+        if (countText && countText !== audienceCountText) {
+          audienceCountText = countText;
+          renderAudienceCount();
+        }
+        audienceRanks = Array.isArray(res.data.item) ? res.data.item.slice(0, 3) : [];
+        renderAudienceRanks();
+      })
+      .catch(() => {});
   };
+  syncAnchorPopupHistory();
   fetch(`https://api.live.bilibili.com/xlive/web-room/v1/index/getH5InfoByRoom?room_id=${roomId}`)
     .then((res) => {
       if (!res.ok) {
@@ -344,7 +342,11 @@ function __$hack() {
             document.querySelector("video")?.removeAttribute("autoplay");
           }, 1000);
         });
-        startAudienceCountPolling(res.data.room_info.uid);
+        anchorUid = res.data.room_info.uid;
+        if (anchorUid) {
+          refreshAudienceRanks();
+          setInterval(refreshAudienceRanks, AUDIENCE_COUNT_INTERVAL);
+        }
         const liveTime = new Date(res.data.room_info.live_start_time * 1000);
         const minute = liveTime.getMinutes();
         waitDom(".room-info", (liveInfo) => {
@@ -382,17 +384,6 @@ function __$hack() {
           liveInfo.appendChild(liveMeta);
           renderAudienceCount();
 
-          // 点头像会弹出主播信息面板，面板里的榜单由注入脚本自己插进去
-          liveInfo.addEventListener("click", () => {
-            let remainingAttempts = 15;
-            const timer = setInterval(() => {
-              remainingAttempts -= 1;
-              if (renderAudienceRanks() || remainingAttempts <= 0) {
-                clearInterval(timer);
-              }
-            }, 200);
-          });
-
           const backplay = document.createElement("span");
           backplay.textContent = "后台播放";
           backplay.style.cssText = `
@@ -420,46 +411,6 @@ function __$hack() {
         });
       }
     });
-  window.__update_live_info = (obj) => {
-    const rankEntry =
-      obj?.roomInfoRes?.data?.room_rank_info?.user_rank_entry?.user_contribution_rank_entry;
-    const countText = rankEntry?.count_text || String(rankEntry?.count ?? "");
-    if (!countText) {
-      return;
-    }
-    const liveCountSpan = document.getElementById("live-count-text");
-    if (liveCountSpan) {
-      liveCountSpan.textContent = `${countText}在线`;
-    } else {
-      waitDom(".room-info", (liveInfo) => {
-        if (document.getElementById("live-count-text")) {
-          return;
-        }
-        const onlineTextSpan = document.createElement("span");
-        onlineTextSpan.textContent = `${countText}在线`;
-        onlineTextSpan.style.cssText = `
-        font-size: 12px;
-        color: white;
-        margin: 0 8px;
-        `;
-        onlineTextSpan.id = "live-count-text";
-        liveInfo.appendChild(onlineTextSpan);
-      });
-    }
-  };
-  const updateLiveInfo = () => {
-    window.ReactNativeWebView.postMessage(
-      JSON.stringify({
-        action: "update-live-info",
-        payload: JSON.stringify({
-          url: "https://live.bilibili.com/" + roomId,
-          callback: "__update_live_info",
-        }),
-      }),
-    );
-  };
-  updateLiveInfo();
-  setInterval(updateLiveInfo, 5 * 60 * 1000);
 }
 
 function __$injectBefore() {
@@ -468,6 +419,8 @@ function __$injectBefore() {
   // 这里在图片发起请求前把地址换成 https，已经失败的再用 https 兜底重试一次。
   const ensureHttpsImages = () => {
     const HTTP_URL = /^http:\/\//i;
+    const AVATAR_CLASS = "blive-avatar-face";
+    const mediaSelector = `img, source, .${AVATAR_CLASS}`;
     const toHttps = (url) => url.replace(HTTP_URL, "https://");
     const upgradeImage = (element) => {
       if (element.tagName !== "IMG" && element.tagName !== "SOURCE") {
@@ -484,37 +437,52 @@ function __$injectBefore() {
         element.setAttribute("srcset", srcset.replace(/(^|,)(\s*)http:\/\//gi, "$1$2https://"));
       }
     };
+    const upgradeBackground = (element) => {
+      const style = element.getAttribute("style");
+      const httpsStyle = style?.replace(/url\((\s*['"]?)http:\/\//gi, "url($1https://");
+      if (httpsStyle && httpsStyle !== style) {
+        element.setAttribute("style", httpsStyle);
+      }
+    };
+    const upgradeMedia = (element, includeBackground = false) => {
+      const isAvatar = element.classList.contains(AVATAR_CLASS);
+      upgradeImage(element);
+      if (isAvatar || includeBackground) {
+        upgradeBackground(element);
+      }
+      if (isAvatar) {
+        // 网页会在头像节点挂载后更新背景，只监听头像的 style，避免处理播放器的频繁样式更新。
+        observer?.observe(element, { attributeFilter: ["style"] });
+      }
+    };
     const upgradeNode = (node) => {
-      if (!node || node.nodeType !== 1) {
+      if (node.nodeType !== 1) {
         return;
       }
-      upgradeImage(node);
-      // 装扮弹幕的背景图写在行内样式的 url() 里，同样会被混合内容拦截
-      const style = node.getAttribute("style");
-      if (style && /url\((['"]?)http:\/\//i.test(style)) {
-        node.setAttribute("style", style.replace(/url\((['"]?)http:\/\//gi, "url($1https://"));
-      }
-      Array.from(node.querySelectorAll("img, source")).forEach(upgradeImage);
+      // 装扮弹幕的背景也可能写在新插入节点的行内样式里。
+      upgradeMedia(node, true);
+      node.querySelectorAll(mediaSelector).forEach((element) => upgradeMedia(element));
     };
 
-    if (typeof window.MutationObserver === "function") {
-      // 弹幕是不断插入 DOM 的，解析出的 http 图片要在请求发出前改掉
-      const observer = new window.MutationObserver((records) => {
-        records.forEach((record) => {
-          if (record.type === "attributes") {
-            upgradeImage(record.target);
-            return;
-          }
-          Array.from(record.addedNodes).forEach(upgradeNode);
-        });
-      });
-      observer.observe(document.documentElement || document, {
-        attributeFilter: ["data-src", "src", "srcset"],
-        attributes: true,
-        childList: true,
-        subtree: true,
-      });
-    }
+    const observer =
+      typeof window.MutationObserver === "function"
+        ? new window.MutationObserver((records) => {
+            records.forEach((record) => {
+              if (record.attributeName === "style") {
+                upgradeBackground(record.target);
+              } else if (record.type === "attributes") {
+                upgradeImage(record.target);
+              } else {
+                record.addedNodes.forEach(upgradeNode);
+              }
+            });
+          })
+        : null;
+    observer?.observe(document.documentElement || document, {
+      attributeFilter: ["data-src", "src", "srcset"],
+      childList: true,
+      subtree: true,
+    });
 
     // 兜底：图片已经被拦下来（error）时，用 https 再试一次
     document.addEventListener(
@@ -534,7 +502,7 @@ function __$injectBefore() {
       true,
     );
 
-    Array.from(document.querySelectorAll("img, source")).forEach(upgradeImage);
+    document.querySelectorAll(mediaSelector).forEach((element) => upgradeMedia(element));
   };
   ensureHttpsImages();
 
@@ -662,5 +630,5 @@ function __$injectBefore() {
   }
 }
 
-export const INJECTED_JAVASCRIPT = `${LIVE_PLAYBACK_BRIDGE_SCRIPT}(${__$hack})(${__DEV__});true;`;
-export const INJECTED_JAVASCRIPT_BEFORE = `${LIVE_PLAYBACK_BRIDGE_SCRIPT}(${__$injectBefore})(${__DEV__});true;`;
+export const INJECTED_JAVASCRIPT = `${LIVE_PLAYBACK_BRIDGE_SCRIPT}(${__$hack})(${__DEV__});${LIVE_CHAT_BRIDGE_SCRIPT}`;
+export const INJECTED_JAVASCRIPT_BEFORE = `${LIVE_PLAYBACK_BRIDGE_SCRIPT}(${__$injectBefore})(${__DEV__});${LIVE_CHAT_BRIDGE_SCRIPT}`;

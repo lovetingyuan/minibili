@@ -31,8 +31,7 @@ export type LiveWebViewMessage =
   | { action: "background-play"; roomId: string; enabled: boolean }
   | { action: "live-mute"; roomId: string; muted: boolean }
   | { action: "live-playback-state"; roomId: string; payload: WebPlaybackSnapshot }
-  | { action: "live-page-ready"; roomId: string }
-  | { action: "update-live-info"; payload: { url: string; callback: string } };
+  | { action: "live-page-ready"; roomId: string };
 
 export type LiveBackgroundPlayerOptions = {
   player: VideoPlayer;

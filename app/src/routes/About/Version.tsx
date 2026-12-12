@@ -4,8 +4,9 @@ import { Alert } from "react-native";
 
 import { useAppUpdateInfo } from "@/api/check-update";
 import { serverUrl } from "@/constants";
-import useResolvedColor from "@/hooks/useResolvedColor";
 import { theme } from "@/constants/colors.tw";
+import { useAppUpdateDownload } from "@/features/app-update/useAppUpdateDownload";
+import useResolvedColor from "@/hooks/useResolvedColor";
 
 import TextAction from "./TextAction";
 
@@ -13,6 +14,7 @@ export default Version;
 
 function Version() {
   const updateHighlightColor = useResolvedColor(theme.secondary.text);
+  const downloadingColor = useResolvedColor(theme.text.muted);
   const updateTime: string = Updates.createdAt
     ? `${Updates.createdAt.toLocaleDateString()} ${Updates.createdAt.toLocaleTimeString()}`
     : Constants.expoConfig?.extra?.buildTime;
@@ -23,7 +25,20 @@ function Version() {
     hasUpdate,
     showUpdateDialog,
   } = useAppUpdateInfo();
+  const downloadState = useAppUpdateDownload();
+  const downloading = downloadState !== null;
+  const actionText = downloading
+    ? downloadState.percent !== null
+      ? `正在下载（${downloadState.percent}%）`
+      : "正在下载…"
+    : hasUpdate
+      ? "APP有更新🎉"
+      : "检查更新";
+
   const handleCheckUpdate = () => {
+    if (downloading) {
+      return;
+    }
     if (hasUpdate) {
       showUpdateDialog();
     } else if (!checkingUpdate) {
@@ -50,10 +65,16 @@ function Version() {
         process.env.EXPO_OS === "android"
           ? [
               {
-                text: hasUpdate ? "APP有更新🎉" : "检查更新",
-                loading: hasUpdate ? false : checkingUpdate,
+                key: "app-update-action",
+                text: actionText,
+                loading: downloading || hasUpdate ? false : checkingUpdate,
+                disabled: downloading,
                 onPress: handleCheckUpdate,
-                color: hasUpdate ? updateHighlightColor : undefined,
+                color: downloading
+                  ? downloadingColor
+                  : hasUpdate
+                    ? updateHighlightColor
+                    : undefined,
               },
             ]
           : []

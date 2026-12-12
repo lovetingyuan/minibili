@@ -1,6 +1,6 @@
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { Assets as NavigationAssets } from "@react-navigation/elements";
-import { NavigationContainer } from "@react-navigation/native";
+import { NavigationContainer, type NavigationState } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { Asset } from "expo-asset";
 import { Flame, GalleryVerticalEnd, UserRound, UsersRound } from "lucide-react-native";
@@ -18,6 +18,7 @@ import type { MainTabParamList, RootStackParamList } from "@/types";
 import { useAppUpdateInfo } from "@/api/check-update";
 import { posthog, PostHogNavigationProvider } from "@/config/posthog";
 import { sentryNavigation } from "@/config/sentry";
+import { syncSentryNavigationState } from "@/config/sentry-context";
 
 import About from "./About";
 import BilibiliLogin from "./BilibiliLogin";
@@ -205,7 +206,10 @@ function AppRoute() {
     return null;
   }
 
-  const trackCurrentScreen = () => {
+  const trackCurrentScreen = (state?: NavigationState) => {
+    syncSentryNavigationState(
+      state ?? (rootNavigationRef.isReady() ? rootNavigationRef.getRootState() : undefined),
+    );
     const currentRouteName = rootNavigationRef.getCurrentRoute()?.name;
     if (currentRouteName && currentRouteName !== routeNameRef.current) {
       posthog?.screen(currentRouteName);
@@ -220,7 +224,7 @@ function AppRoute() {
       onReady={() => {
         sentryNavigation.registerNavigationContainer(rootNavigationRef);
         flushPendingBilibiliLogin();
-        trackCurrentScreen();
+        trackCurrentScreen(rootNavigationRef.getRootState());
       }}
       onStateChange={trackCurrentScreen}
     >

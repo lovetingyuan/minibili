@@ -21,19 +21,6 @@ export function parseLiveWebViewMessage(data: string): LiveWebViewMessage | null
     if (!isRecord(message)) {
       return null;
     }
-    if (message.action === "update-live-info" && typeof message.payload === "string") {
-      const payload: unknown = JSON.parse(message.payload);
-      if (
-        isRecord(payload) &&
-        typeof payload.url === "string" &&
-        payload.callback === "__update_live_info"
-      ) {
-        return {
-          action: message.action,
-          payload: { url: payload.url, callback: payload.callback },
-        };
-      }
-    }
     if (typeof message.roomId !== "string") {
       return null;
     }

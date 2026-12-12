@@ -151,25 +151,24 @@ iconify-icon:defined + .icon-fallback {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 0 12px 16px;
+  padding: 0 0 16px;
 }
 
+/* 窄屏卡片贴边满宽，宽屏恢复圆角与左右边框 */
 .card {
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-right-width: 0;
+  border-left-width: 0;
+  border-radius: 0;
   overflow: hidden;
 }
 
-/* 移动端播放器贴边满宽 */
 .player-card {
   flex: none;
   width: 100%;
   max-width: 860px;
   margin: 0 auto;
-  border-radius: 0;
-  border-right-width: 0;
-  border-left-width: 0;
 }
 
 .player-frame {
@@ -177,6 +176,12 @@ iconify-icon:defined + .icon-fallback {
   width: 100%;
   aspect-ratio: 16 / 9;
   background: #000;
+}
+
+.player-card.is-expanded .player-frame {
+  aspect-ratio: auto;
+  height: 80vh;
+  height: 80dvh;
 }
 
 .player {
@@ -187,19 +192,62 @@ iconify-icon:defined + .icon-fallback {
   border: 0;
 }
 
+.player-resize-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: var(--card);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .player-resize-toggle:hover {
+    background: var(--bg);
+    color: var(--accent);
+  }
+}
+
+.player-resize-toggle:active {
+  color: var(--accent);
+}
+
+.player-resize-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.player-resize-toggle iconify-icon {
+  vertical-align: 0;
+  transition: transform 0.2s ease;
+}
+
+.player-card.is-expanded .player-resize-toggle iconify-icon {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .player-resize-toggle iconify-icon {
+    transition: none;
+  }
+}
+
 @media (min-width: 641px) {
   .layout {
     padding: 16px 16px 0;
   }
 
-  .content {
-    padding: 0 0 16px;
-  }
-
-  .player-card {
-    border-radius: 12px;
+  .card {
     border-right-width: 1px;
     border-left-width: 1px;
+    border-radius: 12px;
   }
 }
 

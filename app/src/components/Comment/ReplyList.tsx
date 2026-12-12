@@ -11,6 +11,7 @@ import { FlashList } from "@/components/FlashList";
 import { Text } from "@/components/Text";
 import { LoadErrorText } from "@/components/LoadErrorText";
 import { ThemedIcon } from "@/components/ThemedIcon";
+import { setSentryCommentThreadContext, toSentryId } from "@/config/sentry-context";
 import { theme } from "@/constants/colors.tw";
 import { getStoreMethods, useStore } from "@/store";
 
@@ -34,6 +35,26 @@ export default function ReplyList(props: ReplyListProps) {
       setRepliesInfo(null);
     }
   }, [focused, setRepliesInfo]);
+
+  useEffect(() => {
+    if (!focused || !repliesInfo) {
+      if (!getStoreMethods().getRepliesInfo()) {
+        setSentryCommentThreadContext(null);
+      }
+      return;
+    }
+    const oid = toSentryId(repliesInfo.oid);
+    const root = toSentryId(repliesInfo.root);
+    setSentryCommentThreadContext(oid && root ? { oid, root, type: repliesInfo.type } : null);
+  }, [focused, repliesInfo]);
+
+  useEffect(() => {
+    return () => {
+      if (!getStoreMethods().getRepliesInfo()) {
+        setSentryCommentThreadContext(null);
+      }
+    };
+  }, []);
 
   function handleClose() {
     setRepliesInfo(null);

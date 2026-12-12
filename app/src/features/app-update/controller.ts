@@ -26,6 +26,7 @@ import type {
   AppUpdateDownloadSource,
   AppUpdateDownloadSourceKind,
   AppUpdateDownloadStartResult,
+  AppUpdateDownloadState,
 } from "./types";
 
 const APP_UPDATE_DIRECTORY_NAME = "app-updates";
@@ -43,6 +44,44 @@ type ActiveAppUpdateDownload = {
 };
 
 let activeDownload: ActiveAppUpdateDownload | null = null;
+let downloadState: AppUpdateDownloadState | null = null;
+const listeners = new Set<() => void>();
+
+function emitDownloadState() {
+  listeners.forEach((listener) => listener());
+}
+
+function setDownloadState(next: AppUpdateDownloadState | null) {
+  if (
+    downloadState === next ||
+    (downloadState !== null &&
+      next !== null &&
+      downloadState.version === next.version &&
+      downloadState.percent === next.percent)
+  ) {
+    return;
+  }
+  downloadState = next;
+  emitDownloadState();
+}
+
+function resolveDownloadPercent(bytesWritten: number, totalBytes: number): number | null {
+  if (totalBytes > 0) {
+    return Math.min(100, Math.max(0, Math.floor((bytesWritten / totalBytes) * 100)));
+  }
+  return bytesWritten > 0 ? null : 0;
+}
+
+export function subscribeAppUpdateDownload(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+export function getAppUpdateDownloadSnapshot() {
+  return downloadState;
+}
 
 function deleteQuietly(target: File | Directory) {
   try {
@@ -209,6 +248,11 @@ async function runAppUpdateDownload(
     lastSampleAt = now;
     lastEmitAt = now;
 
+    setDownloadState({
+      version: input.version,
+      percent: resolveDownloadPercent(bytesWritten, totalBytes),
+    });
+
     if (notifyEnabled) {
       void showAppUpdateNotification({
         title: `${title} 下载中`,
@@ -221,6 +265,7 @@ async function runAppUpdateDownload(
     notifyEnabled = await ensureAppUpdateNotificationPermission();
 
     if (hasValidApkHeader(finalFile)) {
+      setDownloadState({ version: input.version, percent: 100 });
       enqueueToast("安装包已就绪，正在打开安装程序", false);
     } else {
       deleteQuietly(finalFile);
@@ -301,6 +346,7 @@ async function runAppUpdateDownload(
       }
 
       await partFile.move(finalFile, { overwrite: true });
+      setDownloadState({ version: input.version, percent: 100 });
     }
 
     if (keepAwakeActive) {
@@ -395,6 +441,7 @@ async function runAppUpdateDownload(
     request.task = null;
     if (activeDownload === request) {
       activeDownload = null;
+      setDownloadState(null);
     }
   }
 }
@@ -412,6 +459,7 @@ export function startAppUpdateDownload(
 
   const request: ActiveAppUpdateDownload = { task: null };
   activeDownload = request;
+  setDownloadState({ version: input.version, percent: 0 });
   void runAppUpdateDownload(request, input);
   return "started";
 }

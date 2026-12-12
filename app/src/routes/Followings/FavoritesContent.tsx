@@ -23,6 +23,7 @@ import { FlashList } from "@/components/FlashList";
 import { Text } from "@/components/Text";
 import { ThemedIcon } from "@/components/ThemedIcon";
 import VideoListItem from "@/components/VideoItem";
+import { toSentryId } from "@/config/sentry-context";
 import { overlayIcons } from "@/constants/overlay-icons";
 import { theme } from "@/constants/colors.tw";
 import { BilibiliSessionChangedError } from "@/features/bilibili-session/controller";
@@ -34,6 +35,7 @@ import {
   useBilibiliSessionState,
 } from "@/features/bilibili-session/useBilibiliSession";
 import useResponsiveLayout from "@/hooks/useResponsiveLayout";
+import { useSentryRouteContext } from "@/hooks/useSentryRouteContext";
 import { useStore } from "@/store";
 import { showToast } from "@/utils";
 import { resolveVideoListColumns } from "@/utils/responsive";
@@ -49,6 +51,16 @@ export default function FavoritesContent() {
   const refreshingRef = React.useRef(false);
   const folderList = folders.data?.list ?? [];
   const folder = folderList.find((item) => item.id === selectedId) ?? folderList[0];
+  const activeFolderId = toSentryId(folder?.id);
+  useSentryRouteContext(
+    activeFolderId
+      ? {
+          type: "favorite_folder",
+          folderId: activeFolderId,
+          folderTitle: folder?.title,
+        }
+      : null,
+  );
   const resources = useBilibiliFavoriteResources(folder?.id);
   const { setOverlayButtons, setImagesList, setCurrentImageIndex } = useStore();
   const { account } = useBilibiliSessionState();

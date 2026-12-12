@@ -32,10 +32,12 @@ import {
 } from "./components/managers";
 import { MenuProvider, menuProviderCustomStyles } from "./components/Menu";
 import { posthog } from "./config/posthog";
+import { syncSentryNavigationState } from "./config/sentry-context";
 import useAppOrientation from "./hooks/useAppOrientation";
 import { screenFocusRevalidation } from "./hooks/useScreenFocusRefresh";
 import { isLoginRequiredError } from "./features/bilibili-session/login-required";
 import Route from "./routes/Index";
+import { rootNavigationRef } from "./routes/navigation";
 import ErrorBoundary from "react-native-error-boundary";
 import { InitStoreComp } from "./store";
 import { ToastHost } from "./features/toast";
@@ -43,6 +45,9 @@ import { ToastHost } from "./features/toast";
 let online = true;
 
 function captureRenderError(error: Error, componentStack: string) {
+  if (rootNavigationRef.isReady()) {
+    syncSentryNavigationState(rootNavigationRef.getRootState());
+  }
   captureException(error, { contexts: { react: { componentStack } } });
   if (!__DEV__) {
     posthog?.captureException(error, { component_stack: componentStack });

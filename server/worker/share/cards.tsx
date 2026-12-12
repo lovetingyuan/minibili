@@ -21,6 +21,7 @@ const DESC_MAX_LENGTH = 160;
 const ICON_SIZES: Record<string, string> = {
   "mdi:account-group-outline": "1.2em",
   "mdi:calendar-clock-outline": "0.9em",
+  "mdi:chevron-down": "1.5em",
   "mdi:circle-multiple-outline": "1.2em",
   "mdi:comment-text-multiple-outline": "0.9em",
   "mdi:content-copy": "0.9em",
@@ -83,7 +84,7 @@ interface PlayerCardProps {
 
 export function PlayerCard(props: PlayerCardProps) {
   return (
-    <section class="card player-card">
+    <section class="card player-card" data-player-card>
       <div class="player-frame">
         <iframe
           id="player"
@@ -94,6 +95,20 @@ export function PlayerCard(props: PlayerCardProps) {
           allowfullscreen
         ></iframe>
       </div>
+      <button
+        class="player-resize-toggle"
+        type="button"
+        data-player-resize
+        aria-expanded="false"
+        aria-controls="player"
+        aria-label="展开播放器"
+        title="展开播放器"
+      >
+        <Icon name="mdi:chevron-down" />
+        <span class="icon-fallback" data-player-resize-label>
+          展开播放器
+        </span>
+      </button>
     </section>
   );
 }

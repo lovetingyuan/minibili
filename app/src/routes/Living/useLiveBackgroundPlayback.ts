@@ -74,8 +74,8 @@ export function useLiveBackgroundPlayback(options: UseLiveBackgroundPlaybackOpti
   useAppStateChange((state) => controllerRef.current?.setAppState(state));
 
   function handlePlaybackMessage(message: LiveWebViewMessage) {
-    if (message.action === "update-live-info" || message.roomId !== options.roomId) {
-      return false;
+    if (message.roomId !== options.roomId) {
+      return;
     }
     if (message.action === "background-play") {
       controllerRef.current?.setEnabled(message.enabled && focused);
@@ -88,7 +88,6 @@ export function useLiveBackgroundPlayback(options: UseLiveBackgroundPlaybackOpti
     } else {
       controllerRef.current?.syncWebPage();
     }
-    return true;
   }
 
   return { handlePlaybackMessage };

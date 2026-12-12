@@ -11,10 +11,12 @@ import {
   View,
 } from "react-native";
 import BilibiliWebView from "@/components/BilibiliWebView";
+import { sanitizeUrlForSentry } from "@/config/sentry-context";
 import { theme } from "@/constants/colors.tw";
 
 // import useLiveUrl from '@/api/get-live-url'
 import { useRecoverableWebView } from "@/hooks/useRecoverableWebView";
+import { useSentryRouteContext } from "@/hooks/useSentryRouteContext";
 import useUpdateNavigationOptions from "@/hooks/useUpdateNavigationOptions";
 
 import type { RootStackParamList } from "../../types";
@@ -80,6 +82,17 @@ function WebPage({ route }: Props) {
   const [isEnabled, setEnabled] = React.useState(true);
   const pullToRefreshEnabledRef = React.useRef(true);
   const [pageTitle, setPageTitle] = React.useState(title);
+  const sentryUrl = sanitizeUrlForSentry(url);
+  useSentryRouteContext(
+    sentryUrl
+      ? {
+          type: "webpage",
+          url: sentryUrl,
+          title: pageTitle,
+          viewType: route.params.type,
+        }
+      : null,
+  );
   const { isRefreshing, onRefresh } = useRefresh(() => {
     return new Promise<void>((r) => {
       remountWebView();

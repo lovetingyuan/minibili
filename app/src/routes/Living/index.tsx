@@ -1,17 +1,20 @@
 import { Text } from "@/components/Text";
 import UpName from "@/components/UpName";
+import { useIsFocused } from "@react-navigation/native";
 import React from "react";
 import { ActivityIndicator, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import BilibiliWebView from "@/components/BilibiliWebView";
 
-import bilibiliFetch from "@/api/bilibili-fetch";
+import { sanitizeUrlForSentry, toPositiveSentryId, toSentryId } from "@/config/sentry-context";
 import { theme } from "@/constants/colors.tw";
+import { useAppStateChange } from "@/hooks/useAppState";
 import { useLiveUpsRefresh } from "@/hooks/useLiveUpsRefresh";
 import { useRecoverableWebView } from "@/hooks/useRecoverableWebView";
+import { useSentryRouteContext } from "@/hooks/useSentryRouteContext";
 import useUpdateNavigationOptions from "@/hooks/useUpdateNavigationOptions";
 
-import { mediaUA, UA } from "../../constants";
+import { mediaUA } from "../../constants";
 import { showToast } from "../../utils";
 import { shouldAllowWebViewRequest } from "../../utils/webview-url";
 import HeaderRight from "./HeaderRight";
@@ -38,6 +41,9 @@ function LiveWebPage({ route }: LivePageProps) {
   // 只在当前直播间生效，不写入设置；进入另一个直播间时恢复手机版。
   const [desktopRoomUrl, setDesktopRoomUrl] = React.useState<string | null>(null);
   const desktopMode = desktopRoomUrl === url;
+  const isFocused = useIsFocused();
+  const appState = useAppStateChange();
+  const chatInForeground = isFocused && appState === "active";
 
   const {
     webViewRef,
@@ -46,7 +52,10 @@ function LiveWebPage({ route }: LivePageProps) {
     handleWebViewMessage,
     handleRenderProcessGone,
     handleContentProcessDidTerminate,
-  } = useRecoverableWebView();
+  } = useRecoverableWebView(
+    // 短暂切后台后渲染进程也可能卡住，此时网页内的弹幕恢复脚本无法运行。
+    desktopMode ? undefined : { minBackgroundMs: 0, healthTimeoutMs: 5000 },
+  );
   // 返回时直播状态可能已变化，补查一次直播列表
   useLiveUpsRefresh();
   // const [pageTitle, setPageTitle] = React.useState(title)
@@ -75,6 +84,15 @@ function LiveWebPage({ route }: LivePageProps) {
   });
   const insets = useSafeAreaInsets();
   const roomId = getLiveRoomId(url);
+  useSentryRouteContext({
+    type: "live",
+    roomId: toSentryId(roomId),
+    upMid: toPositiveSentryId(route.params.user?.mid),
+    upName: route.params.user?.name,
+    title: pageTitle,
+    desktopMode,
+    url: sanitizeUrlForSentry(url),
+  });
   const { handlePlaybackMessage } = useLiveBackgroundPlayback({
     roomId,
     title: route.params.user?.name || pageTitle,
@@ -98,6 +116,18 @@ function LiveWebPage({ route }: LivePageProps) {
   React.useEffect(() => {
     syncDanmakuBottomInset();
   }, [insets.bottom, webViewKey]);
+
+  function syncLiveChatForeground() {
+    if (!desktopMode) {
+      webViewRef.current?.injectJavaScript(
+        `window.__minibiliLiveChat?.setForeground(${chatInForeground});true;`,
+      );
+    }
+  }
+
+  React.useEffect(() => {
+    syncLiveChatForeground();
+  }, [chatInForeground, desktopMode, webViewKey]);
 
   return (
     <BilibiliWebView
@@ -127,7 +157,10 @@ function LiveWebPage({ route }: LivePageProps) {
       renderLoading={() => <Loading />}
       userAgent={desktopMode ? mediaUA : ""}
       ref={webViewRef}
-      onLoadEnd={syncDanmakuBottomInset}
+      onLoadEnd={() => {
+        syncDanmakuBottomInset();
+        syncLiveChatForeground();
+      }}
       onMessage={(evt) => {
         if (handleWebViewMessage(evt.nativeEvent.data)) {
           return;
@@ -138,28 +171,7 @@ function LiveWebPage({ route }: LivePageProps) {
           return;
         }
 
-        if (handlePlaybackMessage(data)) {
-          return;
-        }
-
-        if (data.action === "update-live-info") {
-          const { url, callback } = data.payload;
-          if (getLiveRoomId(url) !== roomId) {
-            return;
-          }
-          bilibiliFetch(url, {
-            headers: { "user-agent": UA },
-          })
-            .then((r) => r.text())
-            .then((html) => {
-              const index = html.indexOf("__NEPTUNE_IS_MY_WAIFU__=");
-              const html2 = html.substring(index);
-              const index2 = html2.indexOf("</script>");
-              const html3 = html2.substring(0, index2);
-              webViewRef.current?.injectJavaScript(`window.${callback}(${html3});`);
-            })
-            .catch(() => {});
-        }
+        handlePlaybackMessage(data);
       }}
       onError={() => {
         showToast("加载失败");

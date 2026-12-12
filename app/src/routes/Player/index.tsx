@@ -10,10 +10,12 @@ import { Alert, ScrollView, View } from "react-native";
 import { getApiErrorCode } from "@/api/fetcher";
 import { useVideoRelation } from "@/api/useVideoFavorites";
 import { useWatchingCount } from "@/api/watching-count";
+import { toPositiveSentryId } from "@/config/sentry-context";
 import { isLoginRequiredError } from "@/features/bilibili-session/login-required";
 import { bilibiliSession } from "@/features/bilibili-session/session";
 import { useBilibiliSessionState } from "@/features/bilibili-session/useBilibiliSession";
 import useResponsiveLayout from "@/hooks/useResponsiveLayout";
+import { useSentryRouteContext } from "@/hooks/useSentryRouteContext";
 import useUpdateNavigationOptions from "@/hooks/useUpdateNavigationOptions";
 import { useWatchProgressRefresh } from "@/hooks/useWatchProgressRefresh";
 import { showToast } from "@/utils";
@@ -111,6 +113,19 @@ function Play({ route }: Props) {
   }, [bvid, error, hasVideoInfo]);
 
   const [fullscreen, setFullscreen] = React.useState(false);
+  useSentryRouteContext({
+    type: "video",
+    bvid,
+    aid: toPositiveSentryId(videoInfo.aid),
+    cid: toPositiveSentryId(currentCid),
+    page: currentPage,
+    pageCount: videoInfo.pages?.length,
+    upMid: toPositiveSentryId(videoInfo.mid),
+    upName: videoInfo.name,
+    title: videoInfo.title,
+    playerMode: PLAYER_MODE,
+    fullscreen,
+  });
   const { width, height, isTabletLayout, useSplitDetailLayout, splitCommentWidth } =
     useResponsiveLayout();
   const isSplit = useSplitDetailLayout;

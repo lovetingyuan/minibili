@@ -14,7 +14,7 @@ const SHARE_DESCRIPTION = "由 MiniBili 提供的轻量 B 站视频分享页";
 const ICONIFY_SCRIPT_URL = "https://code.iconify.design/iconify-icon/3.0.2/iconify-icon.min.js";
 
 /**
- * 复制链接与简介展开的渐进增强脚本，直出的内容与分P 链接都不依赖它。
+ * 复制链接、简介展开与播放器高度切换的渐进增强脚本，直出的内容与分P 链接都不依赖它。
  * 剪贴板不可用（非 https 或旧浏览器）时只更新提示文案。
  */
 const SHARE_SCRIPT = `(function () {
@@ -42,6 +42,19 @@ const SHARE_SCRIPT = `(function () {
     toggle.addEventListener("click", function () {
       var clamped = desc.classList.toggle("is-clamped");
       toggle.textContent = clamped ? "展开全部" : "收起";
+    });
+  }
+  var playerCard = document.querySelector("[data-player-card]");
+  var playerResize = document.querySelector("[data-player-resize]");
+  if (playerCard && playerResize) {
+    var resizeLabel = playerResize.querySelector("[data-player-resize-label]");
+    playerResize.addEventListener("click", function () {
+      var expanded = playerCard.classList.toggle("is-expanded");
+      var label = expanded ? "还原播放器" : "展开播放器";
+      playerResize.setAttribute("aria-expanded", String(expanded));
+      playerResize.setAttribute("aria-label", label);
+      playerResize.setAttribute("title", label);
+      if (resizeLabel) resizeLabel.textContent = label;
     });
   }
 })();`;

@@ -1,4 +1,4 @@
-import { type RouteProp, useNavigation, useRoute } from "@react-navigation/native";
+import { type RouteProp, useIsFocused, useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Text } from "@/components/Text";
 import { ThemedIcon } from "@/components/ThemedIcon";
@@ -6,8 +6,17 @@ import UpName from "@/components/UpName";
 import { clsx } from "clsx";
 import * as Clipboard from "expo-clipboard";
 import React from "react";
-import { EllipsisVertical } from "lucide-react-native";
-import { View } from "react-native";
+import { EllipsisVertical, Radio } from "lucide-react-native";
+import { Pressable, View } from "react-native";
+import Animated, {
+  cancelAnimation,
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from "react-native-reanimated";
 import {
   Menu,
   MenuOption,
@@ -16,6 +25,7 @@ import {
   menuTriggerIconButtonStyles,
 } from "@/components/Menu";
 
+import { useLivingInfo } from "@/api/living-info";
 import { useUserRelation } from "@/api/user-relation";
 import { formatVideoQuality } from "@/api/play-dash";
 import { useVideoDownloadQualities } from "@/api/play-url";
@@ -28,35 +38,100 @@ import { useVideoDownload } from "@/features/video-download/useVideoDownload";
 import { useWatchLaterActions } from "@/hooks/useWatchLaterActions";
 import { useStore } from "@/store";
 import { useFollowedUpsMap } from "@/store/derives";
-import type { RootStackParamList } from "@/types";
+import type { NavigationProps, RootStackParamList } from "@/types";
 import { parseNumber, showToast } from "@/utils";
 
 import { isDownloadRestricted } from "./video-access";
 
+function PlayHeaderLiveButton(props: { onPress: () => void }) {
+  const focused = useIsFocused();
+  const reducedMotion = useReducedMotion();
+  const pulse = useSharedValue(0);
+  const animate = focused && !reducedMotion;
+
+  React.useEffect(() => {
+    pulse.value = 0;
+    if (animate) {
+      pulse.value = withRepeat(
+        withTiming(1, { duration: 550, easing: Easing.inOut(Easing.ease) }),
+        -1,
+        true,
+      );
+    }
+    return () => cancelAnimation(pulse);
+  }, [animate, pulse]);
+
+  const iconStyle = useAnimatedStyle(() => ({
+    opacity: 1 - pulse.value * 0.45,
+    transform: [{ scale: 1 + pulse.value * 0.15 }],
+  }));
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="UP正在直播，进入直播间"
+      hitSlop={6}
+      className={clsx(
+        "ml-2 shrink-0 flex-row items-center gap-1 rounded-full px-2 py-0.5 active:opacity-70",
+        theme.primary.tint,
+      )}
+      onPress={props.onPress}
+    >
+      <Animated.View style={iconStyle}>
+        <ThemedIcon icon={Radio} size={13} colorClassName={theme.primary.text} />
+      </Animated.View>
+      <Text className={clsx("text-xs font-medium leading-4", theme.primary.text)} numberOfLines={1}>
+        直播中
+      </Text>
+    </Pressable>
+  );
+}
+
 export function PlayHeaderTitle() {
   const route = useRoute<RouteProp<RootStackParamList, "Play">>();
+  const navigation = useNavigation<NavigationProps["navigation"]>();
   const { data: vi } = useVideoInfo(route.params.bvid);
-  const { data: fans } = useUserRelation(route.params?.mid || vi?.mid);
+  const upMid = route.params?.mid || vi?.mid;
+  const upName = route.params?.name || vi?.name || "";
+  const { data: fans } = useUserRelation(upMid);
+  const { livingUrl, roomId } = useLivingInfo(upMid);
   const _followedUpsMap = useFollowedUpsMap();
-  const followed = route.params?.mid && route.params.mid in _followedUpsMap;
+  const followed = Boolean(upMid && upMid in _followedUpsMap);
+  const isLiving = Boolean(upMid && livingUrl && roomId);
+
+  function openLiveRoom() {
+    if (!upMid || !livingUrl || !roomId) {
+      return;
+    }
+    navigation.push("Living", {
+      title: upName ? `${upName}的直播间` : "直播间",
+      user: upName ? { mid: upMid, name: upName } : undefined,
+      url: livingUrl,
+    });
+  }
+
   return (
-    <View className="relative left-[-10px] flex-row items-center">
+    <View className="relative left-[-10px] min-w-0 max-w-full shrink flex-row items-center">
       <UpName
-        mid={route.params?.mid || vi?.mid}
-        className={clsx("text-lg font-semibold", followed && theme.secondary.text)}
+        mid={upMid}
+        numberOfLines={1}
+        ellipsizeMode="tail"
+        className={clsx("min-w-0 shrink text-lg font-semibold", followed && theme.secondary.text)}
       >
-        {route.params?.name || vi?.name}
+        {upName}
       </UpName>
-      <Text
-        className="ml-3 text-muted"
-        onPress={() => {
-          if (fans) {
+      {fans ? (
+        <Text
+          className={clsx("ml-2 shrink-0 text-sm", theme.text.muted)}
+          numberOfLines={1}
+          onPress={() => {
             showToast(`粉丝：${fans.follower}`);
-          }
-        }}
-      >
-        {` ${fans?.follower ? parseNumber(fans.follower) : ""}粉丝`}
-      </Text>
+          }}
+        >
+          {parseNumber(fans.follower)}粉丝
+        </Text>
+      ) : null}
+      {isLiving ? <PlayHeaderLiveButton onPress={openLiveRoom} /> : null}
     </View>
   );
 }

@@ -13,7 +13,9 @@ import { useUserInfo } from "@/api/user-info";
 import { DynamicList } from "@/components/dynamic/dynamic-list";
 import { useOpenDynamicItem } from "@/components/dynamic/use-open-dynamic-item";
 import { Text } from "@/components/Text";
+import { toPositiveSentryId } from "@/config/sentry-context";
 import { theme } from "@/constants/colors.tw";
+import { useSentryRouteContext } from "@/hooks/useSentryRouteContext";
 import useUpdateNavigationOptions from "@/hooks/useUpdateNavigationOptions";
 import { useMarkFollowingDynamicsRead } from "@/store/actions";
 import type { RootStackParamList, UpInfo } from "@/types";
@@ -152,6 +154,20 @@ function Dynamic({ route }: Props) {
 
   useUpdateNavigationOptions({ headerTitle, headerRight });
   useMarkFollowingDynamicsRead(upId);
+  const sentryUpMid = toPositiveSentryId(upId);
+  useSentryRouteContext(
+    sentryUpMid
+      ? {
+          type: "up",
+          upMid: sentryUpMid,
+          upName: user?.name,
+          spaceTab: selectedKey,
+          searching,
+          searchType: searching ? searchType : undefined,
+          from: route.params?.from,
+        }
+      : null,
+  );
 
   function exitSearch() {
     Keyboard.dismiss();

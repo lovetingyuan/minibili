@@ -3,7 +3,9 @@ import Constants from "expo-constants";
 
 import type { BilibiliAccount } from "@/features/bilibili-session/types";
 
-export const sentryNavigation = Sentry.reactNavigationIntegration();
+export const sentryNavigation = Sentry.reactNavigationIntegration({
+  useFullPathsForNavigationRoutes: true,
+});
 
 export function initSentry() {
   const extra = Constants.expoConfig?.extra;

@@ -24,6 +24,7 @@ import {
   useBilibiliSessionActions,
   useBilibiliSessionState,
 } from "@/features/bilibili-session/useBilibiliSession";
+import { useSentryRouteContext } from "@/hooks/useSentryRouteContext";
 import { useStore } from "@/store";
 import { useActiveFollowedUps } from "@/store/followings";
 import type { UpInfo } from "@/types";
@@ -118,6 +119,11 @@ function FollowList() {
 
   useFollowListHeader({
     title: `关注的UP`,
+  });
+  useSentryRouteContext({
+    type: "follow_group",
+    groupId: activeTab.tagid === null ? "all" : String(activeTab.tagid),
+    groupName: activeTab.name,
   });
 
   function assertAccount() {

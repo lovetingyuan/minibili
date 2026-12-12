@@ -21,6 +21,12 @@ export type AppUpdateFailureStage = "download" | "verify" | "install";
 
 export type AppUpdateDownloadStartResult = "started" | "busy" | "unsupported";
 
+export type AppUpdateDownloadState = {
+  version: string;
+  /** 下载进度百分比（0~100）；总大小未知且已开始传输时为 null */
+  percent: number | null;
+};
+
 export type AppUpdateNotificationContent = {
   title: string;
   body: string;
