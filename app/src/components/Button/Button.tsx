@@ -73,7 +73,7 @@ export function Button({
           color: isSolid ? contentRippleColor : primaryRippleColor,
           foreground: true,
         }
-      : null;
+      : undefined;
 
   function handlePress(event: GestureResponderEvent) {
     if (!loading && !disabled) {

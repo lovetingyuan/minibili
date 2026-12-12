@@ -1,8 +1,8 @@
 diff --git a/node_modules/expo-video/android/src/main/java/expo/modules/video/VideoModule.kt b/node_modules/expo-video/android/src/main/java/expo/modules/video/VideoModule.kt
-index 71b8501..d238f5d 100644
+index c271134..b975ded 100644
 --- a/node_modules/expo-video/android/src/main/java/expo/modules/video/VideoModule.kt
 +++ b/node_modules/expo-video/android/src/main/java/expo/modules/video/VideoModule.kt
-@@ -220,6 +220,25 @@ class VideoModule : Module() {
+@@ -233,6 +233,25 @@ class VideoModule : Module() {
            ref.staysActiveInBackground = staysActive
          }
  
@@ -218,10 +218,10 @@ index 0000000..d2c93fb
 +  }
 +}
 diff --git a/node_modules/expo-video/android/src/main/java/expo/modules/video/player/VideoPlayer.kt b/node_modules/expo-video/android/src/main/java/expo/modules/video/player/VideoPlayer.kt
-index 8bae522..6662d69 100644
+index 7ccce96..0d9cae5 100644
 --- a/node_modules/expo-video/android/src/main/java/expo/modules/video/player/VideoPlayer.kt
 +++ b/node_modules/expo-video/android/src/main/java/expo/modules/video/player/VideoPlayer.kt
-@@ -90,6 +90,7 @@ class VideoPlayer(val context: Context, appContext: AppContext, source: VideoSou
+@@ -96,6 +96,7 @@ class VideoPlayer(val context: Context, appContext: AppContext, source: VideoSou
    val serviceConnection = PlaybackServiceConnection(WeakReference(this), appContext)
    var mediaSession: MediaSession = buildBasicMediaSession(context, player)
    val intervalUpdateClock = IntervalUpdateClock(this)
@@ -229,7 +229,7 @@ index 8bae522..6662d69 100644
  
    var playing by IgnoreSameSet(false) { new, old ->
      sendEvent(PlayerEvent.IsPlayingChanged(new, old))
-@@ -233,6 +234,10 @@ class VideoPlayer(val context: Context, appContext: AppContext, source: VideoSou
+@@ -265,6 +266,10 @@ class VideoPlayer(val context: Context, appContext: AppContext, source: VideoSou
    var keepScreenOnWhilePlaying by VideoPlayerKeepAwake(this, appContext)
  
    private val playerListener = object : Player.Listener {
@@ -240,7 +240,7 @@ index 8bae522..6662d69 100644
      override fun onIsPlayingChanged(isPlaying: Boolean) {
        this@VideoPlayer.playing = isPlaying
      }
-@@ -361,6 +366,7 @@ class VideoPlayer(val context: Context, appContext: AppContext, source: VideoSou
+@@ -393,6 +398,7 @@ class VideoPlayer(val context: Context, appContext: AppContext, source: VideoSou
  
    @kotlin.OptIn(DelicateCoroutinesApi::class)
    override fun close() {
@@ -249,7 +249,7 @@ index 8bae522..6662d69 100644
      keepScreenOnWhilePlaying = false
  
 diff --git a/node_modules/expo-video/build/VideoPlayer.types.d.ts b/node_modules/expo-video/build/VideoPlayer.types.d.ts
-index 8acf5e5..3872290 100644
+index cd40efa..2bb858d 100644
 --- a/node_modules/expo-video/build/VideoPlayer.types.d.ts
 +++ b/node_modules/expo-video/build/VideoPlayer.types.d.ts
 @@ -131,6 +131,15 @@ export declare class VideoPlayer extends SharedObject<VideoPlayerEvents> {
@@ -269,7 +269,7 @@ index 8acf5e5..3872290 100644
       * Float value indicating how far the player has buffered the video in seconds.
       *
 diff --git a/node_modules/expo-video/src/VideoPlayer.types.ts b/node_modules/expo-video/src/VideoPlayer.types.ts
-index 76436a4..de1057e 100644
+index 07a2cdf..a03ab1b 100644
 --- a/node_modules/expo-video/src/VideoPlayer.types.ts
 +++ b/node_modules/expo-video/src/VideoPlayer.types.ts
 @@ -152,6 +152,17 @@ export declare class VideoPlayer extends SharedObject<VideoPlayerEvents> {

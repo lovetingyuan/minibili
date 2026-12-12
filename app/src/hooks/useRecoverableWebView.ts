@@ -1,5 +1,5 @@
 import React from "react";
-import type WebView from "react-native-webview";
+import type { NavigableWebViewInstance } from "@/components/NavigableWebView.types";
 
 import { useAppStateChange } from "./useAppState";
 import {
@@ -36,7 +36,7 @@ export function useRecoverableWebView(
     minRecoveryIntervalMs = DEFAULT_MIN_RECOVERY_INTERVAL_MS,
     onRemount,
   } = options;
-  const webViewRef = React.useRef<WebView | null>(null);
+  const webViewRef = React.useRef<NavigableWebViewInstance | null>(null);
   const [webViewKey, setWebViewKey] = React.useState(0);
   const backgroundStartAtRef = React.useRef<number | null>(null);
   const pendingHealthCheckRef = React.useRef<PendingHealthCheck | null>(null);

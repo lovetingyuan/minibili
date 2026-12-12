@@ -73,7 +73,7 @@ const SWRConfigValue: SWRConfiguration & Partial<ProviderConfiguration> = {
     let appState = AppState.currentState;
 
     const subscription = AppState.addEventListener("change", (nextAppState) => {
-      if (appState.match(/inactive|background/) && nextAppState === "active") {
+      if (appState?.match(/inactive|background/) && nextAppState === "active") {
         callback();
       }
       appState = nextAppState;

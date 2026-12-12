@@ -1,8 +1,8 @@
 import type React from "react";
 import type { VideoPlayer } from "expo-video";
-import type { AppStateStatus } from "react-native";
-import type WebView from "react-native-webview";
+import type { AppState } from "react-native";
 import type { LivePlayInfo } from "@/api/get-live-url.types";
+import type { NavigableWebViewInstance } from "@/components/NavigableWebView.types";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "@/types";
 
@@ -37,7 +37,7 @@ export type LiveBackgroundPlayerOptions = {
   player: VideoPlayer;
   roomId: string;
   title: string;
-  appState: AppStateStatus;
+  appState: typeof AppState.currentState;
   refresh: () => Promise<LivePlayInfo | undefined>;
   onStatus: (status: LiveBackgroundStatus) => void;
   sendCommand: (command: LivePlaybackCommand) => void;
@@ -47,5 +47,5 @@ export type LiveBackgroundPlayerOptions = {
 export type UseLiveBackgroundPlaybackOptions = {
   roomId: string;
   title: string;
-  webViewRef: React.RefObject<WebView | null>;
+  webViewRef: React.RefObject<NavigableWebViewInstance | null>;
 };

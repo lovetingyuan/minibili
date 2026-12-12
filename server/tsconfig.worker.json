@@ -9,7 +9,7 @@
     // 分享页使用 Hono JSX 直出 HTML
     "jsx": "react-jsx",
     "jsxImportSource": "hono/jsx",
-    "types": ["./worker-configuration.d.ts", "vite/client"]
+    "types": ["vite/client"]
   },
-  "include": ["worker"]
+  "include": ["worker", ".cloudflare/types"]
 }

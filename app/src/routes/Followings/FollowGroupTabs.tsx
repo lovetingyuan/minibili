@@ -1,6 +1,7 @@
 import React from "react";
 import { Plus } from "lucide-react-native";
 import { ScrollView, TouchableOpacity, View } from "react-native";
+import type { ScrollViewInstance } from "react-native";
 
 import { Text } from "@/components/Text";
 import { ThemedIcon } from "@/components/ThemedIcon";
@@ -16,7 +17,7 @@ export default function FollowGroupTabs({
   onLongPress,
   onCreate,
 }: FollowGroupTabsProps) {
-  const scrollRef = React.useRef<ScrollView | null>(null);
+  const scrollRef = React.useRef<ScrollViewInstance>(null);
   const [offsets, setOffsets] = React.useState<Record<string, number>>({});
   const [viewportWidth, setViewportWidth] = React.useState(0);
   const tabWidthsRef = React.useRef<Record<string, number>>({});

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, TextInput, View } from "react-native";
+import type { TextInputInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ArrowUp, X } from "lucide-react-native";
 
@@ -13,7 +14,7 @@ const MAX_COMMENT_LENGTH = 1000;
 /** 贴键盘上方浮出的评论输入条，只支持文字评论 */
 export default function CommentComposer(props: CommentComposerProps) {
   const [draft, setDraft] = useState("");
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
   const insets = useSafeAreaInsets();
   const canSubmit = Boolean(draft.trim()) && !props.pending;
 

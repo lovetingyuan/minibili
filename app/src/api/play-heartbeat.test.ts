@@ -16,6 +16,8 @@ import type {
   PlayHeartbeatVideo,
 } from "./play-heartbeat.types";
 
+vi.mock("../config/sentry", () => ({ setSentryBilibiliUser: vi.fn() }));
+
 const account = { mid: "123", generation: 1 };
 const video: PlayHeartbeatVideo = {
   aid: "1501398719",

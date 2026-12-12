@@ -1,5 +1,5 @@
 import type { VideoPlayer, VideoPlayerStatus } from "expo-video";
-import type { AppStateStatus } from "react-native";
+import type { AppState } from "react-native";
 
 export type BackgroundPlaybackConfigurationResult = "applied" | "deferred" | "failed";
 
@@ -28,7 +28,7 @@ export function configureBackgroundPlayback(
   player: BackgroundPlaybackPlayer,
   enabled: boolean,
   showNotification: boolean,
-  appState: AppStateStatus,
+  appState: typeof AppState.currentState,
 ): BackgroundPlaybackConfigurationResult {
   if (appState !== "active") {
     return "deferred";

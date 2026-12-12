@@ -11,7 +11,7 @@ index caef5c8..c6aacbf 100644
    fun onMutedChanged(player: VideoPlayer, muted: Boolean, oldMuted: Boolean?) {}
    fun onSourceChanged(player: VideoPlayer, source: VideoSource?, oldSource: VideoSource?) {}
 diff --git a/node_modules/expo-video/android/src/main/java/expo/modules/video/managers/AudioFocusManager.kt b/node_modules/expo-video/android/src/main/java/expo/modules/video/managers/AudioFocusManager.kt
-index cdce796..9289bd0 100644
+index b88932a..5a67ecd 100644
 --- a/node_modules/expo-video/android/src/main/java/expo/modules/video/managers/AudioFocusManager.kt
 +++ b/node_modules/expo-video/android/src/main/java/expo/modules/video/managers/AudioFocusManager.kt
 @@ -9,8 +9,10 @@ import androidx.media3.common.util.UnstableApi
@@ -213,7 +213,7 @@ index cdce796..9289bd0 100644
        }
  
        AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
-         // W could pause/mix the players here individually, but we will keep the behaviour in line with iOS,
+         // We could pause/mix the players here individually, but we will keep the behaviour in line with iOS,
          // find the dominant audioMixingMode and apply it to all players.
 -        val audioMixingMode = findAudioMixingMode()
 -        if (audioMixingMode == AudioMixingMode.MIX_WITH_OTHERS) {
@@ -343,10 +343,10 @@ index 5fcf3e5..b957523 100644
        is SourceChanged -> listeners.forEach { it.onSourceChanged(player, source, oldSource) }
        is PlaybackRateChanged -> listeners.forEach { it.onPlaybackRateChanged(player, rate, oldRate) }
 diff --git a/node_modules/expo-video/android/src/main/java/expo/modules/video/player/VideoPlayer.kt b/node_modules/expo-video/android/src/main/java/expo/modules/video/player/VideoPlayer.kt
-index 6662d69..32c5d89 100644
+index 0d9cae5..1aa6854 100644
 --- a/node_modules/expo-video/android/src/main/java/expo/modules/video/player/VideoPlayer.kt
 +++ b/node_modules/expo-video/android/src/main/java/expo/modules/video/player/VideoPlayer.kt
-@@ -103,7 +103,11 @@ class VideoPlayer(val context: Context, appContext: AppContext, source: VideoSou
+@@ -109,7 +109,11 @@ class VideoPlayer(val context: Context, appContext: AppContext, source: VideoSou
  
    // Volume of the player if there was no mute applied.
    var userVolume = 1f
@@ -358,7 +358,7 @@ index 6662d69..32c5d89 100644
    var requiresLinearPlayback = false
    var staysActiveInBackground = false
      set(value) {
-@@ -235,7 +239,12 @@ class VideoPlayer(val context: Context, appContext: AppContext, source: VideoSou
+@@ -267,7 +271,12 @@ class VideoPlayer(val context: Context, appContext: AppContext, source: VideoSou
  
    private val playerListener = object : Player.Listener {
      override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
@@ -371,62 +371,3 @@ index 6662d69..32c5d89 100644
      }
  
      override fun onIsPlayingChanged(isPlaying: Boolean) {
-diff --git a/node_modules/expo-video/ios/VideoManager.swift b/node_modules/expo-video/ios/VideoManager.swift
-index c2ebd04..773655d 100644
---- a/node_modules/expo-video/ios/VideoManager.swift
-+++ b/node_modules/expo-video/ios/VideoManager.swift
-@@ -14,6 +14,7 @@ class VideoManager {
-   private var mediaServicesResetObserver: NSObjectProtocol?
-   private var videoViews = NSHashTable<VideoView>.weakObjects()
-   private var videoPlayers = NSHashTable<VideoPlayer>.weakObjects()
-+  private var hasActivatedAudioSession = false
- 
-   var hasRegisteredPlayers: Bool {
-     return !videoPlayers.allObjects.isEmpty
-@@ -53,6 +54,7 @@ class VideoManager {
-         return
-       }
-       self.videoPlayers.remove(videoPlayer)
-+      self.setAudioSession()
-     }
-   }
- 
-@@ -123,6 +125,9 @@ class VideoManager {
-     let isOutputtingAudio = videoPlayers.allObjects.contains { player in
-       player.isPlaying && !player.isMuted
-     }
-+    let isWaitingToOutputAudio = hasActivatedAudioSession && videoPlayers.allObjects.contains { player in
-+      !player.isMuted && player.ref.timeControlStatus == .waitingToPlayAtSpecifiedRate
-+    }
-     let anyPlayerShowsNotification = videoPlayers.allObjects.contains { player in
-       player.showNowPlayingNotification
-     }
-@@ -132,9 +137,19 @@ class VideoManager {
-     let shouldDuckOthers = audioMixingMode == .duckOthers && isOutputtingAudio
- 
-     // The now playing notification won't be shown if we allow the audio to mix with others
--    let autoShouldMix = !isOutputtingAudio && !anyPlayerShowsNotification
-+    let autoShouldMix = !isOutputtingAudio && !isWaitingToOutputAudio && !anyPlayerShowsNotification
-     let shouldMixWithOthers = shouldMixOverride || autoShouldMix
- 
-+    if !isOutputtingAudio && !doNotMixOverride && !isWaitingToOutputAudio && hasActivatedAudioSession {
-+      do {
-+        try audioSession.setActive(false, options: .notifyOthersOnDeactivation)
-+        hasActivatedAudioSession = false
-+      } catch {
-+        log.warn("[expo-video] Failed to deactivate the audio session. \(error.localizedDescription)")
-+      }
-+      return
-+    }
-+
-     if shouldMixWithOthers && !shouldDuckOthers && !doNotMixOverride {
-       audioSessionCategoryOptions.insert(.mixWithOthers)
-     } else {
-@@ -159,6 +174,7 @@ class VideoManager {
-     if isOutputtingAudio || doNotMixOverride {
-       do {
-         try audioSession.setActive(true)
-+        hasActivatedAudioSession = true
-       } catch {
-         log.warn("[expo-video] Failed to activate the audio session. This might cause issues with audio playback. \(error.localizedDescription)")
-       }

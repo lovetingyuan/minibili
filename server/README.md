@@ -10,7 +10,7 @@ npm run dev
 npm run deploy
 ```
 
-[For generating/synchronizing types based on your Worker configuration run](https://developers.cloudflare.com/workers/wrangler/commands/#types):
+[For generating/synchronizing types based on your Worker configuration run](https://developers.cloudflare.com/cf/projects/cloudflare-config/):
 
 ```txt
 npm run cf-typegen
@@ -58,7 +58,7 @@ const app = new Hono<{ Bindings: Env }>();
 
 ## 数据库迁移与部署
 
-表结构定义在 `worker/db/schema.ts`，通过 Drizzle Kit 生成 SQL，统一由 Wrangler 记录和应用迁移，不在请求中建表：
+表结构定义在 `worker/db/schema.ts`，通过 Drizzle Kit 生成 SQL，统一由 Cloudflare CLI (`cf`) 记录和应用迁移，不在请求中建表：
 
 ```txt
 npm run db:generate
@@ -67,9 +67,9 @@ npm run db:migrate:remote
 npm run cf-typegen
 ```
 
-本地迁移只影响 `.wrangler/state` 中的本地数据库；远端迁移才会更新 Cloudflare D1。`drizzle/` 中的 SQL 和元数据需纳入版本控制，不使用另一套 Drizzle 运行时迁移记录。
+本地迁移只影响 `.cloudflare/state` 中的本地数据库；远端迁移才会更新 Cloudflare D1。`drizzle/` 中的 SQL 和元数据需纳入版本控制，不使用另一套 Drizzle 运行时迁移记录。
 
-当前 `minibili` 数据库已创建，真实 ID 已配置到 `wrangler.jsonc`。在另一个账号重新部署时，先执行 `npx wrangler d1 create minibili` 并替换数据库 ID，再应用远端迁移、部署 Worker，最后更新客户端。
+当前 `minibili` 数据库已创建，真实 ID 已配置到 `cloudflare.config.ts`。在另一个账号重新部署时，先执行 `npx cf d1 create minibili` 并替换 `cloudflare.config.ts` 与 `package.json` 中的数据库 ID，再应用远端迁移、部署 Worker，最后更新客户端。
 
 本次不迁移旧数据，不支持旧同步协议。`v1`、`v2` 仅保留为 Cloudflare 的资源生命周期记录；部署 `v3` 时删除 `UserStorage` 和 `UserDirectory` 两个旧 DO 类及其数据。新 Worker 没有 DO binding、类或 RPC 调用。
 
@@ -81,10 +81,10 @@ npm run cf-typegen
 
 `GET /users` 是由 Worker 直出的用户管理页，从 D1 查询用户昵称、B站 UID、当前 App 版本、首次登录时间和最近打开时间，按最近打开时间倒序排列。UID 可直接跳转到对应的 B站空间；`?q=<关键词>` 可按 UID 或昵称搜索。未上报版本时显示“未知”。时间来自服务端并按 `Asia/Shanghai` 显示，页面及认证失败响应均不缓存。
 
-页面使用 HTTP Basic Auth，用户名固定为 `admin`。密码通过 `MINIBILI_MANAGEMENT_PASSWD` secret 注入，不能写入 `wrangler.jsonc`：
+页面使用 HTTP Basic Auth，用户名固定为 `admin`。密码通过 `MINIBILI_MANAGEMENT_PASSWD` secret 注入，不能写入 `cloudflare.config.ts`：
 
 ```txt
-npx wrangler secret put MINIBILI_MANAGEMENT_PASSWD
+npx wrangler secret put MINIBILI_MANAGEMENT_PASSWD --name minibili-server
 ```
 
 本地开发将同名变量写入 `.env.local`（格式见 `.env.example`）。未配置密码时页面返回 `503`，无凭据或密码错误时返回 `401`，同一 IP 一分钟内认证失败超过 10 次返回 `429`（只有失败才计数，正常浏览与搜索不消耗配额）。`?q` 超过 64 字符的部分会被截断。
@@ -99,7 +99,7 @@ Worker 的出站 IP 会被 B 站风控直接拒绝（`412`/`403`），所以 ser
 
 需要配置：
 
-- `BILIBILI_PROXY_URL`：proxy 地址，写在 `wrangler.jsonc` 的 `vars` 里（当前为 `https://bili-proxy-iota.vercel.app`）。
-- `BILIBILI_PROXY_TOKEN`：与 Vercel 侧 `BILI_PROXY_TOKEN` 一致的共享密钥，用 `npx wrangler secret put BILIBILI_PROXY_TOKEN` 注入；本地开发写进 `.env.local`（已 gitignore）。
+- `BILIBILI_PROXY_URL`：proxy 地址，写在 `cloudflare.config.ts` 的 `env` 里（当前为 `https://bili-proxy-iota.vercel.app`）。
+- `BILIBILI_PROXY_TOKEN`：与 Vercel 侧 `BILI_PROXY_TOKEN` 一致的共享密钥，用 `npx wrangler secret put BILIBILI_PROXY_TOKEN --name minibili-server` 注入；本地开发写进 `.env.local`（已 gitignore）。
 
 部署与冒烟步骤见 `bili-proxy/README.md`。上游失败时日志会输出 `[bili-proxy] ...`，带上 `path`、`profile`、`status`、`source`（`upstream` 表示 B 站返回、`relay` 表示 proxy 自身错误）与耗时，便于判断是风控还是代理故障。日志与缓存都不会包含 Cookie。

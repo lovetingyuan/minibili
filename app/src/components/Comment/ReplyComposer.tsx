@@ -28,8 +28,10 @@ export default function ReplyComposer(props: ReplyComposerProps) {
   const canSubmit = Boolean(draft.trim()) && !props.pending;
 
   useEffect(() => {
-    if (props.focusRequested) {
-      inputRef.current?.focus();
+    const input = inputRef.current;
+    // BottomSheetTextInput 的声明类型来自手势组件，但实际 ref 转发到原生输入框。
+    if (props.focusRequested && input && "focus" in input && typeof input.focus === "function") {
+      input.focus();
     }
   }, [props.focusRequested, props.target.id]);
 

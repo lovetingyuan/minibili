@@ -5,7 +5,7 @@ import { WebView } from "react-native-webview";
 import type { WebViewNavigation } from "react-native-webview";
 
 import WebViewError from "./WebViewError";
-import type { NavigableWebViewProps } from "./NavigableWebView.types";
+import type { NavigableWebViewInstance, NavigableWebViewProps } from "./NavigableWebView.types";
 
 export default function NavigableWebView({
   ref,
@@ -13,7 +13,7 @@ export default function NavigableWebView({
   renderError,
   ...props
 }: NavigableWebViewProps) {
-  const webViewRef = React.useRef<WebView | null>(null);
+  const webViewRef = React.useRef<NavigableWebViewInstance | null>(null);
   const [canGoBack, setCanGoBack] = React.useState(false);
   const isFocused = useIsFocused();
   const navigation = useNavigation();
@@ -48,7 +48,7 @@ export default function NavigableWebView({
     return () => subscription.remove();
   }, [shouldHandleBack]);
 
-  function handleRef(instance: WebView | null) {
+  function handleRef(instance: NavigableWebViewInstance | null) {
     webViewRef.current = instance;
     if (typeof ref === "function") {
       const cleanup = ref(instance);
@@ -82,7 +82,7 @@ export default function NavigableWebView({
   }
 
   return (
-    <WebView
+    <WebView<unknown>
       {...props}
       ref={handleRef}
       onNavigationStateChange={handleNavigationStateChange}

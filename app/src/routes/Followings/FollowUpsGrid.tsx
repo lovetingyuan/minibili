@@ -50,7 +50,7 @@ export default function FollowUpsGrid({
       onEndReached={onEndReached}
       onEndReachedThreshold={onEndReachedThreshold}
       ListEmptyComponent={emptyContent}
-      ListFooterComponent={footer}
+      ListFooterComponent={footer ?? undefined}
     />
   );
 }

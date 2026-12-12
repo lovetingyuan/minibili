@@ -30,7 +30,7 @@ const FlashListBase = React.forwardRef(function FlashListInner<T>(
       {...props}
       ref={ref}
       removeClippedSubviews={removeClippedSubviews}
-      style={{ ...style, ...resolvedStyle }}
+      style={[style, resolvedStyle]}
       contentContainerStyle={[contentContainerStyle, resolvedContentContainerStyle]}
       ListFooterComponentStyle={[ListFooterComponentStyle, resolvedFooterStyle]}
       ListHeaderComponentStyle={[ListHeaderComponentStyle, resolvedHeaderStyle]}

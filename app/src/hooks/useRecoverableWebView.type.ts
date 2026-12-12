@@ -1,5 +1,5 @@
 import type React from "react";
-import type WebView from "react-native-webview";
+import type { NavigableWebViewInstance } from "@/components/NavigableWebView.types";
 
 export const RECOVERABLE_WEBVIEW_HEALTH_ACTION = "minibili:webview-health";
 
@@ -33,7 +33,7 @@ export type UseRecoverableWebViewOptions = {
 };
 
 export type UseRecoverableWebViewResult = {
-  webViewRef: React.RefObject<WebView | null>;
+  webViewRef: React.RefObject<NavigableWebViewInstance | null>;
   webViewKey: number;
   remountWebView: (reason?: RecoverableWebViewRecoveryReason) => void;
   handleWebViewMessage: (data: string) => boolean;

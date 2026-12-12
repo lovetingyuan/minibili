@@ -10,6 +10,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import type { NativeScrollEvent, NativeSyntheticEvent } from "react-native";
 import BilibiliWebView from "@/components/BilibiliWebView";
 import { sanitizeUrlForSentry } from "@/config/sentry-context";
 import { theme } from "@/constants/colors.tw";
@@ -113,7 +114,7 @@ function WebPage({ route }: Props) {
       style={{ height }}
       source={{ uri: url }}
       key={webViewKey}
-      onScroll={(e) => {
+      onScroll={(e: NativeSyntheticEvent<NativeScrollEvent>) => {
         // 滚动回调每秒触发几十次，仅在「是否回到顶部」真正翻转时才更新状态，避免整屏重渲染
         const nextEnabled = e.nativeEvent.contentOffset.y === 0;
         if (pullToRefreshEnabledRef.current !== nextEnabled) {

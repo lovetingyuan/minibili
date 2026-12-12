@@ -1,12 +1,13 @@
 diff --git a/node_modules/expo-video/android/src/main/java/expo/modules/video/utils/DataSourceUtils.kt b/node_modules/expo-video/android/src/main/java/expo/modules/video/utils/DataSourceUtils.kt
+index 0f1207c..051262a 100644
 --- a/node_modules/expo-video/android/src/main/java/expo/modules/video/utils/DataSourceUtils.kt
 +++ b/node_modules/expo-video/android/src/main/java/expo/modules/video/utils/DataSourceUtils.kt
-@@ -20,7 +20,7 @@ fun buildBaseDataSourceFactory(context: Context, videoSource: VideoSource): DataSource.Factory {
+@@ -33,7 +33,7 @@ fun buildBaseDataSourceFactory(
    return if (videoSource.uri?.scheme?.startsWith("http") == true) {
-     buildOkHttpDataSourceFactory(context, videoSource)
+     buildOkHttpDataSourceFactory(context, videoSource, cacheStorageKey)
    } else {
 -    DefaultDataSource.Factory(context)
-+    DefaultDataSource.Factory(context, buildOkHttpDataSourceFactory(context, videoSource))
++    DefaultDataSource.Factory(context, buildOkHttpDataSourceFactory(context, videoSource, cacheStorageKey))
    }
  }
  

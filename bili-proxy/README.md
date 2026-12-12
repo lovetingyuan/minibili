@@ -48,8 +48,7 @@ npm run deploy
 - `BILI_PROXY_TOKEN` 需要与 Cloudflare 侧的 secret 完全一致：
 
   ```bash
-  cd server
-  npx wrangler secret put BILIBILI_PROXY_TOKEN
+  npx wrangler secret put BILIBILI_PROXY_TOKEN --name minibili-server
   ```
 
 ## 冒烟测试

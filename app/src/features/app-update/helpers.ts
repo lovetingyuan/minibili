@@ -64,7 +64,7 @@ export function hasValidApkHeader(file: File) {
   try {
     const handle = file.open(FileMode.ReadOnly);
     try {
-      const header = handle.readBytes(ZIP_MAGIC_BYTES.length);
+      const header = handle.readBytesSync(ZIP_MAGIC_BYTES.length);
       return (
         header.length === ZIP_MAGIC_BYTES.length &&
         ZIP_MAGIC_BYTES.every((byte, index) => header[index] === byte)

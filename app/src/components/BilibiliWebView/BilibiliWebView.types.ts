@@ -1,7 +1,6 @@
-import type { ComponentPropsWithRef } from "react";
-import type WebView from "react-native-webview";
+import type { NavigableWebViewProps } from "@/components/NavigableWebView.types";
 
-export type BilibiliWebViewProps = ComponentPropsWithRef<typeof WebView>;
+export type BilibiliWebViewProps = NavigableWebViewProps;
 
 export type BilibiliWebViewPreparation = {
   ready: boolean;
