@@ -56,7 +56,8 @@ export default function ErrorFallback(props: { error: Error; resetError: Functio
                 return;
               }
               startAppUpdateDownload({
-                downloadUrl: availableUpdate.downloadLink,
+                githubDownloadUrl: availableUpdate.githubDownloadUrl,
+                fallbackDownloadUrl: availableUpdate.downloadLink,
                 releaseName: availableUpdate.release.version,
                 version: availableUpdate.latestVersion,
               });
