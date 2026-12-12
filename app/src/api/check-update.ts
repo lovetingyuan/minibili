@@ -2,7 +2,7 @@ import * as Application from "expo-application";
 import he from "he";
 import useSWR from "swr";
 
-import { GhProxy, githubLink } from "@/constants";
+import { githubLink, serverUrl } from "@/constants";
 import { enqueueToast } from "@/features/toast";
 import { useStore } from "@/store";
 
@@ -58,7 +58,8 @@ export function resolveAvailableAppUpdate(
     release: latestRelease,
     currentVersion,
     latestVersion,
-    downloadLink: `${GhProxy}/${latestRelease.downloadUrl}`,
+    downloadLink: `${serverUrl}/api/releases/latest/apk`,
+    githubDownloadUrl: latestRelease.downloadUrl,
   };
 }
 
