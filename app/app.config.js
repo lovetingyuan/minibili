@@ -143,6 +143,7 @@ module.exports = {
       },
     ],
     "./plugins/with-media-notification-icon",
+    "./plugins/with-gradle-wrapper",
   ],
   experiments: {
     reactCompiler: true,
