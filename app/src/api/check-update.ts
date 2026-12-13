@@ -1,5 +1,5 @@
 import * as Application from "expo-application";
-import he from "he";
+import * as he from "he";
 import useSWR from "swr";
 
 import { githubLink, serverUrl } from "@/constants";

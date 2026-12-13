@@ -1,4 +1,4 @@
-import he from "he";
+import * as he from "he";
 
 /**
  * 只匹配 `<em>`、`<em class="keyword">`、`</em>`（兼容大小写与多余空格）。

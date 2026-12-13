@@ -4,7 +4,7 @@ import { Text } from "@/components/Text";
 import { ThemedIcon } from "@/components/ThemedIcon";
 import UpName from "../UpName";
 import { Image } from "@/components/Image";
-import he from "he";
+import * as he from "he";
 import { CircleCheck, CirclePlay, CircleUserRound, ThumbsUp } from "lucide-react-native";
 import type { ReactElement } from "react";
 import { ActivityIndicator, TouchableOpacity, useWindowDimensions, View } from "react-native";
