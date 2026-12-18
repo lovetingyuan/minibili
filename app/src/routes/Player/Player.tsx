@@ -153,13 +153,13 @@ function Player(props: {
       void handleRetry();
     }
     if (currentAppState !== "active") {
-      KeepAwake.deactivateKeepAwake("PLAY");
+      void KeepAwake.deactivateKeepAwake("PLAY").catch(() => undefined);
     }
   });
 
   useFocusEffect(() => {
     return () => {
-      KeepAwake.deactivateKeepAwake("PLAY");
+      void KeepAwake.deactivateKeepAwake("PLAY").catch(() => undefined);
     };
   });
 
@@ -201,9 +201,9 @@ function Player(props: {
       if (eventData.action === "playState") {
         setIsEnded(eventData.payload === "ended");
         if (eventData.payload === "play") {
-          KeepAwake.activateKeepAwakeAsync("PLAY");
+          void KeepAwake.activateKeepAwakeAsync("PLAY").catch(() => undefined);
         } else if (eventData.payload === "ended" || eventData.payload === "pause") {
-          KeepAwake.deactivateKeepAwake("PLAY");
+          void KeepAwake.deactivateKeepAwake("PLAY").catch(() => undefined);
         }
         if (eventData.payload === "ended") {
           setVerticalExpand(false);

@@ -464,12 +464,12 @@ export default function NativePlayer(props: NativePlayerProps) {
       initialResumeHandledRef.current = initialResumeKey;
       setPlaybackStarted(true);
       if ((changed || synchronizeKeepAwake) && AppState.currentState === "active") {
-        void KeepAwake.activateKeepAwakeAsync("PLAY");
+        void KeepAwake.activateKeepAwakeAsync("PLAY").catch(() => undefined);
       }
       return;
     }
     if (changed || synchronizeKeepAwake) {
-      KeepAwake.deactivateKeepAwake("PLAY");
+      void KeepAwake.deactivateKeepAwake("PLAY").catch(() => undefined);
     }
   }
 
@@ -978,7 +978,7 @@ export default function NativePlayer(props: NativePlayerProps) {
 
   React.useEffect(() => {
     return () => {
-      KeepAwake.deactivateKeepAwake("PLAY");
+      void KeepAwake.deactivateKeepAwake("PLAY").catch(() => undefined);
       if (seekHintTimerRef.current !== null) {
         clearTimeout(seekHintTimerRef.current);
       }
